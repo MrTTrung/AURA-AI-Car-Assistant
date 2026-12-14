@@ -11,6 +11,8 @@
 
 import io
 import uuid
+from collections.abc import Iterator
+from contextlib import contextmanager
 from datetime import UTC, datetime
 from pathlib import Path
 
@@ -20,8 +22,9 @@ from alembic.autogenerate import compare_metadata
 from alembic.config import Config
 from alembic.runtime.migration import MigrationContext
 from sqlalchemy import create_engine, inspect, text
-from sqlalchemy.exc import IntegrityError
+from sqlalchemy.exc import DBAPIError, IntegrityError
 
+from app.core.errors import sqlstate_of
 from app.models import Base
 
 BACKEND_DIR = Path(__file__).resolve().parents[1]
@@ -35,10 +38,26 @@ def _config(url: str, buffer: io.StringIO | None = None) -> Config:
     return cfg
 
 
+UNIQUE, FOREIGN_KEY, CHECK = "23505", "23503", "23514"  # PostgreSQL SQLSTATEs
+
+
 def _assert_round_trip(url: str) -> None:
     cfg = _config(url)
     command.upgrade(cfg, "head")
     engine = create_engine(url)
+
+    @contextmanager
+    def violates(sqlstate: str) -> Iterator[None]:
+        """The block must hit a constraint. On PostgreSQL the exact SQLSTATE is checked
+        (pg8000 raises ProgrammingError, not IntegrityError, for CHECK/FK violations);
+        SQLite has no SQLSTATE, so its IntegrityError class is checked instead."""
+        with pytest.raises(DBAPIError) as info:
+            yield
+        if engine.dialect.name == "postgresql":
+            assert sqlstate_of(info.value) == sqlstate
+        else:
+            assert isinstance(info.value, IntegrityError)
+
     try:
         with engine.connect() as conn:
             diff = compare_metadata(
@@ -82,13 +101,13 @@ def _assert_round_trip(url: str) -> None:
 
         car = add_vehicle(active=True)
         add_vehicle(active=False)
-        with pytest.raises(IntegrityError):
+        with violates(UNIQUE):
             add_vehicle(active=True)  # second active vehicle for same owner
-        with pytest.raises(IntegrityError):
+        with violates(CHECK):
             add_vehicle(fuel="ROCKET")  # enum check
-        with pytest.raises(IntegrityError):
+        with violates(CHECK):
             add_vehicle(year=1800)  # year range
-        with pytest.raises(IntegrityError):
+        with violates(FOREIGN_KEY):
             add_vehicle(owner=uuid.uuid4())  # FK
 
         # ---- 0002: vehicle_action_history ----------------------------------
@@ -118,17 +137,17 @@ def _assert_round_trip(url: str) -> None:
 
         add_action()
         add_action(status="PENDING", done=None)
-        with pytest.raises(IntegrityError):
+        with violates(CHECK):
             add_action(status="PENDING")  # PENDING must not have completed_at
-        with pytest.raises(IntegrityError):
+        with violates(CHECK):
             add_action(status="SUCCESS", done=None)  # finished must have completed_at
-        with pytest.raises(IntegrityError):
+        with violates(CHECK):
             add_action(status="DONE")  # enum check
-        with pytest.raises(IntegrityError):
+        with violates(FOREIGN_KEY):
             add_action(vehicle=dbid(uuid.uuid4()))  # FK vehicles
-        with pytest.raises(IntegrityError):
+        with violates(FOREIGN_KEY):
             add_action(user=dbid(uuid.uuid4()))  # FK users
-        with pytest.raises(IntegrityError), engine.begin() as conn:
+        with violates(FOREIGN_KEY), engine.begin() as conn:
             # RESTRICT: history is never removed by an implicit cascade.
             conn.execute(text("DELETE FROM vehicles WHERE id = :id"), {"id": dbid(car)})
 
@@ -169,17 +188,17 @@ def _assert_round_trip(url: str) -> None:
         spare = add_vehicle()  # vehicle without history: may be deleted
         linked = add_reminder(vehicle=dbid(spare))
         add_reminder(status="COMPLETED", done=datetime.now(UTC))
-        with pytest.raises(IntegrityError):
+        with violates(CHECK):
             add_reminder(status="COMPLETED")  # COMPLETED needs completed_at
-        with pytest.raises(IntegrityError):
+        with violates(CHECK):
             add_reminder(status="PENDING", done=datetime.now(UTC))
-        with pytest.raises(IntegrityError):
+        with violates(CHECK):
             add_reminder(status="DONE")  # status check
-        with pytest.raises(IntegrityError):
+        with violates(CHECK):
             add_reminder(type="BIRTHDAY")  # type check
-        with pytest.raises(IntegrityError):
+        with violates(FOREIGN_KEY):
             add_reminder(owner=dbid(uuid.uuid4()))  # FK users
-        with pytest.raises(IntegrityError):
+        with violates(FOREIGN_KEY):
             add_reminder(vehicle=dbid(uuid.uuid4()))  # FK vehicles
         with engine.begin() as conn:
             # SET NULL: deleting the vehicle keeps the reminder, unlinked.
