@@ -422,10 +422,41 @@ button:disabled {
 }
 @media (max-width: 760px) {
   .cockpit {
-    grid-template-columns: 1fr;
+    /* minmax(0, …): the column must not grow to the nav bar's min-content width. */
+    grid-template-columns: minmax(0, 1fr);
   }
+  /* Narrow screens: the sidebar becomes a top navigation bar (never hidden:
+     it is the only way to switch screens). */
   .sidebar {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 10px 12px;
+    border-right: none;
+    border-bottom: 1px solid var(--line);
+    position: sticky;
+    top: 0;
+    z-index: 10;
+  }
+  .sidebar .logo {
+    font-size: 0; /* keep only the mark: room for every nav item */
+    gap: 0;
+    padding: 0;
+  }
+  .sidebar ul {
+    margin: 0;
+    display: flex;
+    gap: 6px;
+    flex: 1;
+    min-width: 0;
+    overflow-x: auto;
+  }
+  .sidebar li:has(.nav-item:disabled) {
     display: none;
+  }
+  .nav-item {
+    white-space: nowrap;
+    min-height: 44px;
   }
   .grid {
     grid-template-columns: 1fr;
