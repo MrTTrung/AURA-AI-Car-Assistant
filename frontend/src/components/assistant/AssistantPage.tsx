@@ -2,11 +2,16 @@ import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
 import { MAX_COMMAND_LENGTH, type AssistantState, type ConversationMessage } from '../../types/assistant'
 import { normalizeCommand, replyWithoutBrain } from '../../utils/assistantReply'
 import { UNSUPPORTED_MESSAGES, recognitionErrorMessage } from '../../voice/recognition'
+import { synthesisErrorMessage } from '../../voice/synthesis'
 import { useSpeechRecognition, type RecognitionStatus } from '../../voice/useSpeechRecognition'
+import { useSpeechSynthesis } from '../../voice/useSpeechSynthesis'
 import { AssistantStatus } from './AssistantStatus'
 
 export const MIC_PRIVACY_NOTICE =
   'Nhận dạng giọng nói có thể gửi âm thanh tới dịch vụ bên ngoài của trình duyệt để xử lý. Chỉ tiếp tục nếu bạn đồng ý.'
+
+export const NO_LOCAL_VOICE_NOTICE =
+  'Máy tính chưa có giọng đọc tiếng Việt cục bộ. AURA vẫn có thể hiển thị câu trả lời bằng văn bản.'
 
 const STATE_FROM_RECOGNITION: Record<RecognitionStatus, AssistantState> = {
   idle: 'idle',
@@ -18,15 +23,16 @@ const STATE_FROM_RECOGNITION: Record<RecognitionStatus, AssistantState> = {
 }
 
 interface Props {
-  /** Test seam: where the Web Speech API is read from (defaults to `window`). */
+  /** Test seam: where the Web Speech APIs are read from (defaults to `window`). */
   speechWindow?: object
 }
 
 /**
- * Assistant screen (Task 10). Text input plus push-to-talk Vietnamese speech
- * recognition (module 2): recognised text goes into the input box for review and is
- * only sent when the user presses "Gửi". The conversation and transcripts live only in
- * component state: never sent to the backend nor stored (localStorage, database).
+ * Assistant screen (Task 10). Text input, push-to-talk Vietnamese speech recognition
+ * (module 2) and on-demand reading of AURA's answers with a local Vietnamese voice
+ * (module 3). Recognised text goes into the input box for review and is only sent when
+ * the user presses "Gửi"; answers are only read when the user presses "Đọc câu trả lời".
+ * The conversation lives only in component state: never sent to the backend nor stored.
  */
 export function AssistantPage({ speechWindow }: Props) {
   const [messages, setMessages] = useState<ConversationMessage[]>([])
@@ -50,6 +56,7 @@ export function AssistantPage({ speechWindow }: Props) {
     inputRef.current?.focus()
   }, [])
   const speech = useSpeechRecognition({ onTranscript, win: speechWindow })
+  const tts = useSpeechSynthesis({ win: speechWindow })
   const active = speech.status === 'starting' || speech.status === 'listening' || speech.status === 'processing'
 
   useEffect(() => {
@@ -66,6 +73,7 @@ export function AssistantPage({ speechWindow }: Props) {
   const submit = (event: FormEvent) => {
     event.preventDefault()
     if (!command) return
+    tts.stop() // a new question interrupts the answer being read
     const userId = nextId.current++
     const replyId = nextId.current++
     setMessages((prev) => [
@@ -89,6 +97,7 @@ export function AssistantPage({ speechWindow }: Props) {
       speech.stop()
       return
     }
+    tts.stop() // the user wants to talk: stop reading
     if (micConsent) startListening()
     else setAskingConsent(true)
   }
@@ -104,6 +113,18 @@ export function AssistantPage({ speechWindow }: Props) {
     setDeclined(true)
     inputRef.current?.focus()
   }
+
+  // Recognition in progress first, then reading, then any error left on screen.
+  const assistantState: AssistantState =
+    speech.status === 'listening' || speech.status === 'processing'
+      ? STATE_FROM_RECOGNITION[speech.status]
+      : tts.status === 'speaking'
+        ? 'speaking'
+        : speech.status === 'error' || speech.status === 'interrupted'
+          ? STATE_FROM_RECOGNITION[speech.status]
+          : tts.status === 'error'
+            ? 'error'
+            : 'idle'
 
   const micLabel =
     speech.status === 'starting'
@@ -124,7 +145,10 @@ export function AssistantPage({ speechWindow }: Props) {
         <button
           type="button"
           className="btn-ghost"
-          onClick={() => setMessages([])}
+          onClick={() => {
+            tts.stop()
+            setMessages([])
+          }}
           disabled={messages.length === 0}
         >
           Xóa hội thoại
@@ -141,7 +165,7 @@ export function AssistantPage({ speechWindow }: Props) {
         <h2 id="assistant-state-title" className="card-title">
           Trạng thái
         </h2>
-        <AssistantStatus state={STATE_FROM_RECOGNITION[speech.status]} />
+        <AssistantStatus state={assistantState} />
       </section>
 
       <section className="card conversation-card" aria-labelledby="conversation-title">
@@ -157,6 +181,29 @@ export function AssistantPage({ speechWindow }: Props) {
                 <li key={m.id} className={m.role === 'user' ? 'msg msg-user' : 'msg msg-aura'}>
                   <span className="msg-author">{m.role === 'user' ? 'Bạn' : 'AURA'}</span>
                   <p>{m.text}</p>
+                  {m.role === 'assistant' &&
+                    (tts.activeId === m.id ? (
+                      <div className="msg-actions">
+                        <span className="speaking-label" data-testid="speaking-label">
+                          {tts.status === 'speaking' ? 'Đang đọc' : 'Đang chuẩn bị đọc…'}
+                        </span>
+                        <button type="button" className="btn-small" onClick={tts.stop}>
+                          Dừng đọc
+                        </button>
+                      </div>
+                    ) : (
+                      <div className="msg-actions">
+                        <button
+                          type="button"
+                          className="btn-small"
+                          onClick={() => tts.speak(m.id, m.text)}
+                          disabled={!tts.voice}
+                          aria-describedby="tts-info"
+                        >
+                          Đọc câu trả lời
+                        </button>
+                      </div>
+                    ))}
                 </li>
               ))}
             </ul>
@@ -202,6 +249,11 @@ export function AssistantPage({ speechWindow }: Props) {
             {recognitionErrorMessage(speech.error)}
           </p>
         )}
+        {tts.error && (
+          <p className="alert" role="alert" data-testid="tts-error">
+            {synthesisErrorMessage(tts.error)}
+          </p>
+        )}
         {declined && (
           <p className="muted" role="status">
             Microphone chưa được bật. Bạn có thể nhập câu lệnh vào ô văn bản.
@@ -245,6 +297,44 @@ export function AssistantPage({ speechWindow }: Props) {
         <p id="mic-help" className="muted mic-help">
           {micHelp}
         </p>
+
+        <div id="tts-info" className="tts-info" data-testid="tts-info">
+          {tts.voice ? (
+            <p className="muted">
+              Giọng đọc cục bộ: <strong>{tts.voice.name}</strong>. Câu trả lời chỉ được đọc khi bạn
+              bấm “Đọc câu trả lời”.
+            </p>
+          ) : tts.status === 'unsupported' ? (
+            <p className="muted">
+              Trình duyệt này không hỗ trợ đọc câu trả lời bằng giọng nói. AURA vẫn hiển thị câu trả
+              lời bằng văn bản.
+            </p>
+          ) : tts.status === 'loading' ? (
+            <>
+              <p className="muted">Đang chờ trình duyệt cung cấp danh sách giọng đọc…</p>
+              <button type="button" className="btn-ghost" onClick={tts.reloadVoices}>
+                Tải lại danh sách giọng đọc
+              </button>
+            </>
+          ) : (
+            <>
+              <p className="tts-missing">{NO_LOCAL_VOICE_NOTICE}</p>
+              <p className="muted">Cài giọng đọc tiếng Việt trên Windows:</p>
+              <ol className="tts-steps muted">
+                <li>Mở Settings (Cài đặt) → Time &amp; language (Thời gian và ngôn ngữ) → Speech (Giọng nói).</li>
+                <li>Ở mục Manage voices (Quản lý giọng nói), chọn Add voices (Thêm giọng nói), chọn Vietnamese (Tiếng Việt) rồi cài đặt.</li>
+                <li>Đóng hẳn trình duyệt rồi mở lại, vào lại trang Trợ lý và bấm “Tải lại danh sách giọng đọc”.</li>
+              </ol>
+              <p className="muted">
+                AURA không dùng các giọng đọc trực tuyến (thường có chữ “Online” trong tên), vì chúng gửi
+                nội dung câu trả lời ra ngoài máy.
+              </p>
+              <button type="button" className="btn-ghost" onClick={tts.reloadVoices}>
+                Tải lại danh sách giọng đọc
+              </button>
+            </>
+          )}
+        </div>
       </section>
     </div>
   )
