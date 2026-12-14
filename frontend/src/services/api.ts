@@ -1,5 +1,12 @@
 import type { ActionList, VehicleAction } from '../types/action'
 import type { ActiveVehicle, VehicleCreate, VehicleList, VehicleProfile, VehicleUpdate } from '../types/profile'
+import type {
+  Reminder,
+  ReminderCreate,
+  ReminderFilters,
+  ReminderList,
+  ReminderUpdate,
+} from '../types/reminder'
 import type { HealthResponse, SimulatorMode, VehicleStatus } from '../types/vehicle'
 
 // Empty base = same origin (Vite dev server proxies /api to the backend).
@@ -108,4 +115,19 @@ export const api = {
     }),
   listActions: (id: string, limit = 10) =>
     request<ActionList>(`/api/vehicles/${encodeURIComponent(id)}/actions?limit=${limit}`),
+
+  /** Reminders are scoped to the authenticated user by the server. */
+  listReminders: (filters: ReminderFilters = {}, limit = 100, offset = 0) => {
+    const params = new URLSearchParams({ limit: String(limit), offset: String(offset) })
+    for (const [key, value] of Object.entries(filters)) if (value) params.set(key, value)
+    return request<ReminderList>(`/api/reminders?${params.toString()}`)
+  },
+  createReminder: (data: ReminderCreate) =>
+    request<Reminder>('/api/reminders', { method: 'POST', body: JSON.stringify(data) }),
+  updateReminder: (id: string, data: ReminderUpdate) =>
+    request<Reminder>(`/api/reminders/${encodeURIComponent(id)}`, { method: 'PATCH', body: JSON.stringify(data) }),
+  completeReminder: (id: string) =>
+    request<Reminder>(`/api/reminders/${encodeURIComponent(id)}/complete`, { method: 'POST' }),
+  deleteReminder: (id: string) =>
+    request<void>(`/api/reminders/${encodeURIComponent(id)}?confirm=true`, { method: 'DELETE' }),
 }

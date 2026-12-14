@@ -1,11 +1,11 @@
-export type View = 'dashboard' | 'vehicle'
+export type View = 'dashboard' | 'vehicle' | 'personal'
 
 const NAV: { key: string; label: string; view: View | null }[] = [
   { key: 'dashboard', label: 'Bảng điều khiển', view: 'dashboard' },
   { key: 'assistant', label: 'Trợ lý', view: null },
   { key: 'navigation', label: 'Dẫn đường', view: null },
   { key: 'vehicle', label: 'Xe', view: 'vehicle' },
-  { key: 'personal', label: 'Cá nhân', view: null },
+  { key: 'personal', label: 'Nhắc nhở', view: 'personal' },
 ]
 
 interface Props {

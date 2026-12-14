@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Dashboard } from './components/Dashboard'
 import { Sidebar, type View } from './components/Sidebar'
 import { TopBar } from './components/TopBar'
+import { RemindersPage } from './components/reminders/RemindersPage'
 import { VehiclesPage } from './components/vehicles/VehiclesPage'
 import { usePolling } from './hooks/usePolling'
 import { api } from './services/api'
@@ -31,8 +32,10 @@ export default function App() {
             activeLoading={active.loading}
             onOpenVehicles={() => setView('vehicle')}
           />
-        ) : (
+        ) : view === 'vehicle' ? (
           <VehiclesPage onActiveChange={() => void active.refresh()} />
+        ) : (
+          <RemindersPage />
         )}
       </main>
     </div>

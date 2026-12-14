@@ -165,6 +165,17 @@ describe('AURA Cockpit dashboard (active vehicle)', () => {
     expect(await screen.findByText(/fuel tank is empty/)).toBeInTheDocument()
   })
 
+  it('navigates to the reminders screen', async () => {
+    mockFetch((url) =>
+      url.startsWith('/api/reminders?') ? jsonResponse({ items: [], total: 0, limit: 100, offset: 0 }) : undefined,
+    )
+    render(<App />)
+    await userEvent.click(screen.getByRole('button', { name: 'Nhắc nhở' }))
+    expect(screen.getByRole('heading', { name: 'Nhắc nhở' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Nhắc nhở' })).toHaveAttribute('aria-current', 'page')
+    expect(await screen.findByText(/Chưa có nhắc nhở nào/)).toBeInTheDocument()
+  })
+
   it('dashboard follows the newly selected active vehicle', async () => {
     const other = makeProfile({ id: '22222222-2222-4222-8222-222222222222', display_name: 'Xe điện', is_active: false })
     let vehicles: VehicleProfile[] = [{ ...CAR, is_active: false }, other]

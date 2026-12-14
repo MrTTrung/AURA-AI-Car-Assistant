@@ -672,3 +672,56 @@ input[type='range']:focus-visible {
 .empty-state p {
   margin: 0;
 }
+
+/* Reminders (Task 6) */
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+}
+.filters label {
+  display: grid;
+  gap: 6px;
+}
+.form-wide {
+  grid-column: 1 / -1;
+}
+.form-grid textarea,
+.filters select {
+  font: inherit;
+  font-size: 1.05rem;
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: var(--panel-2);
+  color: var(--text);
+}
+.filters select {
+  min-height: 48px;
+}
+.form-grid textarea:focus-visible,
+.filters select:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 1px;
+}
+.filters label {
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+.reminder-item.is-overdue {
+  border-color: var(--err);
+}
+.badge-overdue {
+  border-color: var(--err);
+  color: var(--err);
+}
+.badge-upcoming {
+  border-color: var(--warn);
+  color: var(--warn);
+}
+.reminder-completed {
+  color: var(--ok);
+}
+.reminder-cancelled {
+  color: var(--muted);
+}
