@@ -71,6 +71,19 @@ describe('AURA Cockpit dashboard', () => {
     await waitFor(() => expect(screen.getByTestId('connection-state')).toHaveTextContent('Mất kết nối'))
   })
 
+  it('navigates to the vehicle management screen', async () => {
+    mockFetch((url) => {
+      if (url.endsWith('/api/health')) return jsonResponse(HEALTH_OK)
+      if (url.startsWith('/api/vehicles')) return jsonResponse({ items: [], total: 0, limit: 100, offset: 0 })
+      return jsonResponse(makeStatus())
+    })
+    render(<App />)
+    await userEvent.click(screen.getByRole('button', { name: 'Xe' }))
+    expect(screen.getByRole('heading', { name: 'Quản lý xe' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Xe' })).toHaveAttribute('aria-current', 'page')
+    expect(await screen.findByText(/Chưa có xe nào/)).toBeInTheDocument()
+  })
+
   it('surfaces backend errors from simulator actions', async () => {
     mockFetch((url, init) => {
       if (url.endsWith('/api/health')) return jsonResponse(HEALTH_OK)

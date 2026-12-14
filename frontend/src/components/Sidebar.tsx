@@ -1,12 +1,19 @@
-const NAV = [
-  { key: 'dashboard', label: 'Bảng điều khiển', ready: true },
-  { key: 'assistant', label: 'Trợ lý', ready: false },
-  { key: 'navigation', label: 'Dẫn đường', ready: false },
-  { key: 'vehicle', label: 'Xe', ready: false },
-  { key: 'personal', label: 'Cá nhân', ready: false },
-] as const
+export type View = 'dashboard' | 'vehicle'
 
-export function Sidebar() {
+const NAV: { key: string; label: string; view: View | null }[] = [
+  { key: 'dashboard', label: 'Bảng điều khiển', view: 'dashboard' },
+  { key: 'assistant', label: 'Trợ lý', view: null },
+  { key: 'navigation', label: 'Dẫn đường', view: null },
+  { key: 'vehicle', label: 'Xe', view: 'vehicle' },
+  { key: 'personal', label: 'Cá nhân', view: null },
+]
+
+interface Props {
+  current: View
+  onNavigate: (view: View) => void
+}
+
+export function Sidebar({ current, onNavigate }: Props) {
   return (
     <nav className="sidebar" aria-label="Điều hướng chính">
       <div className="logo" aria-label="AURA">
@@ -14,20 +21,24 @@ export function Sidebar() {
         AURA
       </div>
       <ul>
-        {NAV.map((item) => (
-          <li key={item.key}>
-            <button
-              type="button"
-              className={item.key === 'dashboard' ? 'nav-item active' : 'nav-item'}
-              disabled={!item.ready}
-              aria-current={item.key === 'dashboard' ? 'page' : undefined}
-              title={item.ready ? undefined : 'Sắp có'}
-            >
-              {item.label}
-              {!item.ready && <small>Sắp có</small>}
-            </button>
-          </li>
-        ))}
+        {NAV.map((item) => {
+          const active = item.view === current
+          return (
+            <li key={item.key}>
+              <button
+                type="button"
+                className={active ? 'nav-item active' : 'nav-item'}
+                disabled={item.view === null}
+                aria-current={active ? 'page' : undefined}
+                title={item.view === null ? 'Sắp có' : undefined}
+                onClick={() => item.view && onNavigate(item.view)}
+              >
+                {item.label}
+                {item.view === null && <small>Sắp có</small>}
+              </button>
+            </li>
+          )
+        })}
       </ul>
     </nav>
   )

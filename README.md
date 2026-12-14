@@ -13,7 +13,7 @@ mọi dữ liệu xe đến từ **Vehicle Simulator** và luôn được gắn 
 | Vehicle Simulator (đỗ/chạy, mất kết nối, lỗi, reset) | ✅ Có — dữ liệu mô phỏng |
 | Cockpit Dashboard (React) hiển thị trạng thái xe mô phỏng | ✅ Có |
 | PostgreSQL + SQLAlchemy + Alembic (bảng `users`, `vehicles`) | ✅ Migration đầu tiên |
-| Vehicle Profile CRUD `/api/vehicles` (kiểm tra quyền sở hữu) | ✅ Có — backend |
+| Vehicle Profile CRUD `/api/vehicles` (kiểm tra quyền sở hữu) + màn hình "Xe" | ✅ Có |
 | Voice (wake word, STT, TTS), AI Brain, Navigation, Reminder | ⏳ Chưa làm |
 | Xác thực người dùng | 🟡 Development principal (chỉ môi trường dev); JWT chưa làm |
 | Xe thật / OBD-II / Android | ⛔ Ngoài phạm vi Phase A |
@@ -155,4 +155,4 @@ cd backend; .\.venv\Scripts\python.exe -m pytest tests\test_migrations.py -rs
 
 - Chưa có authentication thật (JWT). `/api/simulator/*` không yêu cầu đăng nhập (dev/demo, không chứa dữ liệu cá nhân).
 - Dashboard cập nhật bằng polling 1 giây; WebSocket sẽ dùng khi chốt hợp đồng realtime.
-- Vehicle CRUD chưa có giao diện frontend; chưa có chọn xe active, kết nối adapter, lịch sử hành động.
+- Chưa có chọn xe active, kết nối adapter cho hồ sơ xe, lịch sử hành động. Dashboard vẫn hiển thị xe mô phỏng mặc định của simulator.

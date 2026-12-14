@@ -1,3 +1,4 @@
+import type { VehicleCreate, VehicleList, VehicleProfile, VehicleUpdate } from '../types/profile'
 import type { HealthResponse, SimulatorMode, VehicleStatus } from '../types/vehicle'
 
 // Empty base = same origin (Vite dev server proxies /api to the backend).
@@ -36,14 +37,33 @@ async function request<T>(path: string, init: RequestInit = {}, timeoutMs = DEFA
   if (!response.ok) {
     let detail = `HTTP ${response.status}`
     try {
-      const body = (await response.json()) as { detail?: unknown }
-      if (typeof body.detail === 'string') detail = body.detail
+      detail = formatDetail((await response.json()) as { detail?: unknown }) ?? detail
     } catch {
       /* non-JSON error body */
     }
     throw new ApiError(detail, response.status, correlationId)
   }
+  if (response.status === 204) return undefined as T
   return (await response.json()) as T
+}
+
+interface ValidationIssue {
+  loc?: unknown[]
+  msg?: string
+}
+
+/** FastAPI errors: `detail` is a string, or a list of validation issues. */
+function formatDetail(body: { detail?: unknown }): string | null {
+  if (typeof body.detail === 'string') return body.detail
+  if (Array.isArray(body.detail)) {
+    return (body.detail as ValidationIssue[])
+      .map((issue) => {
+        const field = (issue.loc ?? []).filter((p) => p !== 'body').join('.')
+        return field ? `${field}: ${issue.msg ?? 'invalid'}` : (issue.msg ?? 'invalid')
+      })
+      .join('; ')
+  }
+  return null
 }
 
 export const api = {
@@ -55,4 +75,16 @@ export const api = {
   simulatorReset: () => request<VehicleStatus>('/api/simulator/reset', { method: 'POST' }),
   simulatorMode: (mode: SimulatorMode) =>
     request<VehicleStatus>('/api/simulator/mode', { method: 'POST', body: JSON.stringify({ mode }) }),
+
+  listVehicles: (limit = 100, offset = 0) =>
+    request<VehicleList>(`/api/vehicles?limit=${limit}&offset=${offset}`),
+  createVehicle: (data: VehicleCreate) =>
+    request<VehicleProfile>('/api/vehicles', { method: 'POST', body: JSON.stringify(data) }),
+  updateVehicle: (id: string, data: VehicleUpdate) =>
+    request<VehicleProfile>(`/api/vehicles/${encodeURIComponent(id)}`, {
+      method: 'PATCH',
+      body: JSON.stringify(data),
+    }),
+  deleteVehicle: (id: string) =>
+    request<void>(`/api/vehicles/${encodeURIComponent(id)}?confirm=true`, { method: 'DELETE' }),
 }

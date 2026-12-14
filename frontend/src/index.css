@@ -446,3 +446,102 @@ button:disabled {
     transition: none;
   }
 }
+
+/* ---- Vehicles page ---------------------------------------------------- */
+.page-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+}
+.page-head h1 {
+  margin: 0;
+  font-size: 1.6rem;
+}
+.btn-primary {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #03131f;
+}
+.btn-danger {
+  background: var(--err);
+  border-color: var(--err);
+  color: #1f0505;
+}
+.notice {
+  margin: 0;
+  padding: 10px 16px;
+  border-radius: 10px;
+  border: 1px solid var(--ok);
+  background: rgba(52, 211, 153, 0.1);
+}
+.vehicles {
+  display: grid;
+  gap: 18px;
+}
+.vehicle-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 12px;
+}
+.vehicle-item {
+  grid-template-columns: 1fr auto auto;
+  align-items: center;
+}
+.vehicle-main {
+  display: grid;
+  gap: 2px;
+}
+.vehicle-name {
+  font-size: 1.25rem;
+}
+.vehicle-meta {
+  display: grid;
+  justify-items: end;
+  gap: 4px;
+}
+.confirm {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  color: var(--warn);
+  font-weight: 600;
+}
+.form-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 14px;
+}
+.form-grid label {
+  display: grid;
+  gap: 6px;
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+.form-grid input,
+.form-grid select {
+  font: inherit;
+  font-size: 1.05rem;
+  min-height: 48px;
+  padding: 0 12px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: var(--panel-2);
+  color: var(--text);
+}
+.form-grid input:focus-visible,
+.form-grid select:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 1px;
+}
+@media (max-width: 760px) {
+  .vehicle-item {
+    grid-template-columns: 1fr;
+  }
+  .vehicle-meta {
+    justify-items: start;
+  }
+}
