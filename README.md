@@ -67,27 +67,38 @@ Script sẽ:
 
 ## Cấu hình PostgreSQL (tùy chọn nhưng nên làm)
 
-1. Tạo user và database (thay `MAT_KHAU_MANH` bằng mật khẩu của bạn; lệnh sẽ hỏi mật khẩu của user `postgres`):
+1. Tạo user và database. Mở `psql` bằng user `postgres` (lệnh hỏi mật khẩu `postgres` bạn đặt khi cài PostgreSQL):
 
    ```powershell
-   & "C:\Program Files\PostgreSQL\18\bin\psql.exe" -U postgres -h localhost -c "CREATE ROLE aura LOGIN PASSWORD 'MAT_KHAU_MANH';"
-   & "C:\Program Files\PostgreSQL\18\bin\psql.exe" -U postgres -h localhost -c "CREATE DATABASE aura OWNER aura;"
+   & "C:\Program Files\PostgreSQL\18\bin\psql.exe" -U postgres -h localhost
    ```
 
-2. Sửa `backend\.env`:
+   Trong `psql` (dùng `\password` để mật khẩu **không** nằm trong lịch sử lệnh):
+
+   ```sql
+   CREATE ROLE aura LOGIN;          -- nếu báo "already exists" thì bỏ qua dòng này
+   \password aura
+   CREATE DATABASE aura OWNER aura;       -- database phát triển
+   CREATE DATABASE aura_test OWNER aura;  -- database thử nghiệm riêng, chỉ cho test
+   \q
+   ```
+
+2. Sửa `backend\.env` (thay `MAT_KHAU_MANH`; nếu mật khẩu có `@ : / % # ?` thì phải
+   URL-encode, ví dụ `@` → `%40`):
 
    ```ini
    AURA_DATABASE_URL=postgresql+pg8000://aura:MAT_KHAU_MANH@localhost:5432/aura
    ```
 
-   File `.env` đã nằm trong `.gitignore` — **không commit** file này.
+   File `.env` đã nằm trong `.gitignore` — **không commit** file này. Backend chỉ đọc `.env`
+   khi khởi động: sau khi sửa, dừng (Ctrl+C) và chạy lại `scripts\dev-backend.ps1`.
 
 3. Chạy migration:
 
    ```powershell
    cd backend
    .\.venv\Scripts\python.exe -m alembic upgrade head
-   .\.venv\Scripts\python.exe -m alembic current      # phải hiện: 0002 (head)
+   .\.venv\Scripts\python.exe -m alembic current      # phải hiện: 0003 (head)
    ```
 
    Rollback toàn bộ (chỉ trên DB phát triển): `.\.venv\Scripts\python.exe -m alembic downgrade base`
@@ -107,6 +118,14 @@ AURA_DEV_PRINCIPAL_ENABLED=true
 Backend sẽ coi mọi request là của một người dùng dev cố định (tự tạo trong DB ở lần dùng đầu).
 **Chỉ được bật khi `AURA_ENV=development`** — nếu bật ở môi trường khác, backend từ chối khởi động.
 Nếu không bật, `/api/vehicles` trả `401`.
+
+### Khắc phục nhanh
+
+| Triệu chứng | Nguyên nhân thường gặp |
+|---|---|
+| `/api/vehicles`, `/api/reminders` trả `401` | Thiếu `AURA_DEV_PRINCIPAL_ENABLED=true` trong `backend\.env` (file tạo trước Task 2 không có dòng này), hoặc chưa khởi động lại backend |
+| Health check: `database: unavailable` | Sai mật khẩu/URL trong `AURA_DATABASE_URL` (PostgreSQL báo `28P01 password authentication failed`), database chưa tạo, hoặc chưa khởi động lại backend |
+| API trả `503` sau khi kết nối được | Chưa chạy `alembic upgrade head` |
 
 ## Chạy dự án
 
@@ -144,11 +163,13 @@ powershell -ExecutionPolicy Bypass -File scripts\test.ps1
 
 Chạy: `ruff check`, `ruff format --check`, `pytest` (backend) và `oxlint`, `tsc`, `vitest`, `vite build` (frontend).
 
-Test migration trên PostgreSQL thật (dùng một database **riêng, có thể xóa**, vì test sẽ upgrade rồi downgrade):
+Test trên PostgreSQL thật (migration upgrade/downgrade, chọn xe đồng thời) dùng một database
+**riêng, trống, có chữ `test` trong tên** (ví dụ `aura_test`). Test tự từ chối chạy nếu tên không
+có `test` hoặc database đang có dữ liệu — **không bao giờ** trỏ vào database `aura`:
 
 ```powershell
 $env:AURA_TEST_DATABASE_URL = "postgresql+pg8000://aura:MAT_KHAU_MANH@localhost:5432/aura_test"
-cd backend; .\.venv\Scripts\python.exe -m pytest tests\test_migrations.py -rs
+cd backend; .\.venv\Scripts\python.exe -m pytest -rs
 ```
 
 ## Nguyên tắc dữ liệu xe
