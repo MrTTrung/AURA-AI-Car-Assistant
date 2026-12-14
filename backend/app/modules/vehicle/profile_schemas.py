@@ -20,10 +20,15 @@ from pydantic import (
 )
 
 from app.adapters.vehicle.base import AdapterType, ConnectionState
+from app.core.text import NoControlChars
 from app.models.vehicle import FuelType
 
-DisplayName = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=100)]
-ShortText = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=60)]
+DisplayName = Annotated[
+    str, StringConstraints(strip_whitespace=True, min_length=1, max_length=100), NoControlChars
+]
+ShortText = Annotated[
+    str, StringConstraints(strip_whitespace=True, min_length=1, max_length=60), NoControlChars
+]
 Year = Annotated[int, Field(ge=1900, le=2100)]
 Capacity = Annotated[Decimal, Field(gt=0, max_digits=6, decimal_places=2)]
 

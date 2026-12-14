@@ -18,10 +18,15 @@ from pydantic import (
     model_validator,
 )
 
+from app.core.text import NoControlChars
 from app.models.reminder import ReminderStatus, ReminderType
 
-Title = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=200)]
-Description = Annotated[str, StringConstraints(strip_whitespace=True, max_length=2000)]
+Title = Annotated[
+    str, StringConstraints(strip_whitespace=True, min_length=1, max_length=200), NoControlChars
+]
+Description = Annotated[
+    str, StringConstraints(strip_whitespace=True, max_length=2000), NoControlChars
+]
 
 
 def _to_utc(value: datetime | None) -> datetime | None:
