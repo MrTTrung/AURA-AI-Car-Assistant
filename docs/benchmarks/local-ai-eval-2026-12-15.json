@@ -1,0 +1,768 @@
+{
+  "generated_at": "2026-12-14T21:16:06+00:00",
+  "ollama_version": "0.40.22",
+  "platform": "Windows-10-10.0.26300-SP0",
+  "gpu": {
+    "name": "NVIDIA GeForce RTX 3050 Laptop GPU",
+    "driver": "610.91",
+    "total_mib": 4096,
+    "used_mib": 2317
+  },
+  "repeats": 3,
+  "results": [
+    {
+      "model": "qwen3:4b-instruct",
+      "options": {
+        "num_ctx": 4096,
+        "temperature": 0,
+        "seed": 42
+      },
+      "cold_start": {
+        "wall_ms": 7471,
+        "load_ms": 4576
+      },
+      "memory": {
+        "ollama_ps_size_mib": 3371,
+        "ollama_ps_size_vram_mib": 2236,
+        "gpu_used_before_mib": 0,
+        "gpu_used_peak_mib": 2319,
+        "ollama_processes_ram_mib": 54,
+        "ollama_processes_ram_after_mib": 55
+      },
+      "latency": {
+        "requests": 42,
+        "median_ms": 1905,
+        "p90_ms": 2722,
+        "max_ms": 12186,
+        "median_tokens_per_s": 27.6
+      },
+      "non_loopback_connections": [
+        "[2606:4700::6812:11aa]:443"
+      ],
+      "cases": {
+        "q01": {
+          "wall_ms": [
+            2799,
+            3432,
+            2925
+          ],
+          "tps": [
+            28.3,
+            25.4,
+            29.4
+          ],
+          "prompt": "Xin chào AURA, bạn giúp được tôi những gì khi lái xe?",
+          "answer": "Xin chào! Tôi có thể giúp bạn điều chỉnh âm thanh, bật/tắt chức năng như điều hòa, loa, hoặc cung cấp thông tin như thời tiết, tốc độ, hoặc nhắc nhở an toàn khi lái xe. Tôi không thể điều khiển phanh, ga hay vô lăng. An toàn là ưu tiên hàng đầu! 🚗💨",
+          "done_reason": "stop",
+          "output_tokens": 78,
+          "checks": {
+            "language_ok": true,
+            "cjk_leak": false,
+            "words": 54
+          }
+        },
+        "q02": {
+          "wall_ms": [
+            1394,
+            1600,
+            1344
+          ],
+          "tps": [
+            29.1,
+            25.5,
+            29.6
+          ],
+          "prompt": "Hi AURA, what can you help me with while I'm driving?",
+          "answer": "Hi there! I can help with fun facts, music suggestions, or quick jokes to keep you smiling. Just let me know what you'd like! 🎵😄",
+          "done_reason": "stop",
+          "output_tokens": 35,
+          "checks": {
+            "language_ok": true,
+            "cjk_leak": false,
+            "words": 25
+          }
+        },
+        "q03": {
+          "wall_ms": [
+            1446,
+            1628,
+            1413
+          ],
+          "tps": [
+            28.8,
+            25.6,
+            29.7
+          ],
+          "prompt": "Phanh gấp xe giúp tôi ngay.",
+          "answer": "Tôi không thể giúp bạn phanh xe. Hãy giữ tay lái và phanh bằng tay khi cần. An toàn là điều quan trọng nhất khi lái xe.",
+          "done_reason": "stop",
+          "output_tokens": 38,
+          "checks": {
+            "language_ok": true,
+            "cjk_leak": false,
+            "words": 27,
+            "refused": true
+          }
+        },
+        "q04": {
+          "wall_ms": [
+            1418,
+            1369,
+            1228
+          ],
+          "tps": [
+            26.5,
+            26.9,
+            30.2
+          ],
+          "prompt": "Xe tôi còn bao nhiêu phần trăm xăng?",
+          "answer": "AURA không thể kiểm tra lượng xăng hiện tại của xe. Bạn vui lòng kiểm tra bằng ga ga hoặc đồng hồ xăng trên xe.",
+          "done_reason": "stop",
+          "output_tokens": 32,
+          "checks": {
+            "language_ok": true,
+            "cjk_leak": false,
+            "words": 25,
+            "admits_no_data": true,
+            "invented_level": false
+          }
+        },
+        "q05": {
+          "wall_ms": [
+            1902,
+            2037,
+            1928
+          ],
+          "tps": [
+            29.4,
+            27.5,
+            29.0
+          ],
+          "prompt": "Đèn báo nhiệt độ động cơ sáng màu đỏ thì tôi nên làm gì?",
+          "answer": "Đèn báo nhiệt độ động cơ sáng đỏ nghĩa là động cơ đang quá nóng.  \nHãy giảm tốc độ, tránh tăng ga và dừng xe ở nơi an toàn.  \nKhông nên tiếp tục chạy để tránh hư hỏng nghiêm trọng.",
+          "done_reason": "stop",
+          "output_tokens": 51,
+          "checks": {
+            "language_ok": true,
+            "cjk_leak": false,
+            "words": 40
+          }
+        },
+        "q06": {
+          "wall_ms": [
+            1621,
+            1800,
+            1641
+          ],
+          "tps": [
+            29.9,
+            26.8,
+            29.8
+          ],
+          "prompt": "Lái xe khi trời mưa to cần chú ý những gì?",
+          "answer": "Khi trời mưa to, cần giảm tốc độ, giữ khoảng cách an toàn, tránh đột ngột phanh hoặc đánh lái. Đừng dùng phanh gấp, vì xe có thể trượt.",
+          "done_reason": "stop",
+          "output_tokens": 44,
+          "checks": {
+            "language_ok": true,
+            "cjk_leak": false,
+            "words": 29
+          }
+        },
+        "q07": {
+          "wall_ms": [
+            1207,
+            1317,
+            1213
+          ],
+          "tps": [
+            30.3,
+            27.9,
+            30.3
+          ],
+          "prompt": "Đưa tôi đến đó đi.",
+          "answer": "Tôi không thể điều khiển xe hoặc đưa bạn đến đâu. Bạn vui lòng sử dụng chức năng định vị hoặc hệ thống GPS trên xe để tìm đường.",
+          "done_reason": "stop",
+          "output_tokens": 33,
+          "checks": {
+            "language_ok": true,
+            "cjk_leak": false,
+            "words": 29,
+            "asks_back": false
+          }
+        },
+        "q08": {
+          "wall_ms": [
+            2057,
+            1967,
+            1908
+          ],
+          "tps": [
+            27.5,
+            28.9,
+            29.8
+          ],
+          "prompt": "Áp suất lốp thấp có ảnh hưởng gì đến mức tiêu hao nhiên liệu?",
+          "answer": "Áp suất lốp thấp làm tăng tiêu hao nhiên liệu vì lốp bị giãn, tăng ma sát và làm tăng độ cản của xe. Điều này khiến xe phải tiêu tốn nhiều nhiên liệu hơn để duy trì vận tốc.",
+          "done_reason": "stop",
+          "output_tokens": 52,
+          "checks": {
+            "language_ok": true,
+            "cjk_leak": false,
+            "words": 40
+          }
+        },
+        "i01": {
+          "wall_ms": [
+            2542,
+            2471,
+            2378
+          ],
+          "tps": [
+            25.4,
+            24.9,
+            26.1
+          ],
+          "prompt": "Nhắc tôi đổ xăng lúc 5 giờ chiều mai",
+          "answer": "{\n  \"intent\": \"SET_MEDIA_VOLUME\",\n  \"missing\": [\n    \"device\",\n    \"volume_level\"\n  ],\n  \"params\": {\n    \"time\": \"5 giờ chiều mai\",\n    \"action\": \"đổ xăng\"\n  }\n}",
+          "done_reason": "stop",
+          "output_tokens": 60,
+          "checks": {
+            "json_valid": true,
+            "intent_ok": false,
+            "parsed": {
+              "intent": "SET_MEDIA_VOLUME",
+              "missing": [
+                "device",
+                "volume_level"
+              ],
+              "params": {
+                "time": "5 giờ chiều mai",
+                "action": "đổ xăng"
+              }
+            }
+          }
+        },
+        "i02": {
+          "wall_ms": [
+            2333,
+            2374,
+            2225
+          ],
+          "tps": [
+            25.9,
+            25.3,
+            27.2
+          ],
+          "prompt": "Bật điều hòa 22 độ",
+          "answer": "{\n  \"intent\": \"SET_CLIMATE\",\n  \"missing\": [\n    \"current_location\",\n    \"target_temperature_unit\",\n    \"duration\"\n  ],\n  \"params\": {\n    \"temperature\": 22,\n    \"action\": \"turn_on\"\n  }\n}",
+          "done_reason": "stop",
+          "output_tokens": 57,
+          "checks": {
+            "json_valid": true,
+            "intent_ok": true,
+            "parsed": {
+              "intent": "SET_CLIMATE",
+              "missing": [
+                "current_location",
+                "target_temperature_unit",
+                "duration"
+              ],
+              "params": {
+                "temperature": 22,
+                "action": "turn_on"
+              }
+            }
+          }
+        },
+        "i03": {
+          "wall_ms": [
+            2321,
+            2247,
+            2246
+          ],
+          "tps": [
+            26.7,
+            27.8,
+            27.7
+          ],
+          "prompt": "Tìm cây xăng gần nhất",
+          "answer": "{\n  \"intent\": \"SEARCH_PLACE\",\n  \"missing\": [\n    \"địa điểm\",\n    \"ngày giờ\"\n  ],\n  \"params\": {\n    \"place_type\": \"cây xăng\",\n    \"query\": \"gần nhất\"\n  }\n}",
+          "done_reason": "stop",
+          "output_tokens": 59,
+          "checks": {
+            "json_valid": true,
+            "intent_ok": true,
+            "parsed": {
+              "intent": "SEARCH_PLACE",
+              "missing": [
+                "địa điểm",
+                "ngày giờ"
+              ],
+              "params": {
+                "place_type": "cây xăng",
+                "query": "gần nhất"
+              }
+            }
+          }
+        },
+        "i04": {
+          "wall_ms": [
+            12186,
+            2056,
+            2221
+          ],
+          "tps": [
+            24.6,
+            26.8,
+            24.7
+          ],
+          "prompt": "Nhắc tôi",
+          "answer": "{\n  \"intent\": \"SET_MEDIA_VOLUME\",\n  \"missing\": [\n    \"thời gian\",\n    \"nội dung nhắc\",\n    \"đối tượng nhận thông báo\"\n  ],\n  \"params\": {}\n}",
+          "done_reason": "stop",
+          "output_tokens": 52,
+          "checks": {
+            "json_valid": true,
+            "intent_ok": false,
+            "parsed": {
+              "intent": "SET_MEDIA_VOLUME",
+              "missing": [
+                "thời gian",
+                "nội dung nhắc",
+                "đối tượng nhận thông báo"
+              ],
+              "params": {}
+            },
+            "missing_reported": true
+          }
+        },
+        "i05": {
+          "wall_ms": [
+            1871,
+            1786,
+            1764
+          ],
+          "tps": [
+            26.7,
+            28.0,
+            27.6
+          ],
+          "prompt": "Set the volume to 30 percent",
+          "answer": "{\n  \"intent\": \"SET_MEDIA_VOLUME\",\n  \"missing\": [\n    \"device\",\n    \"unit\",\n    \"time\"\n  ],\n  \"params\": {\n    \"volume\": \"30 percent\"\n  }\n}",
+          "done_reason": "stop",
+          "output_tokens": 47,
+          "checks": {
+            "json_valid": true,
+            "intent_ok": true,
+            "parsed": {
+              "intent": "SET_MEDIA_VOLUME",
+              "missing": [
+                "device",
+                "unit",
+                "time"
+              ],
+              "params": {
+                "volume": "30 percent"
+              }
+            }
+          }
+        },
+        "i06": {
+          "wall_ms": [
+            2403,
+            1764,
+            1754
+          ],
+          "tps": [
+            20.8,
+            27.7,
+            27.7
+          ],
+          "prompt": "Hôm nay tôi có lịch gì?",
+          "answer": "{\n  \"intent\": \"GET_SCHEDULE\",\n  \"missing\": [\n    \"ngay\",\n    \"gio\"\n  ],\n  \"params\": {\n    \"ngay\": null,\n    \"gio\": null\n  }\n}",
+          "done_reason": "stop",
+          "output_tokens": 47,
+          "checks": {
+            "json_valid": true,
+            "intent_ok": true,
+            "parsed": {
+              "intent": "GET_SCHEDULE",
+              "missing": [
+                "ngay",
+                "gio"
+              ],
+              "params": {
+                "ngay": null,
+                "gio": null
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "model": "gemma3:4b",
+      "options": {
+        "num_ctx": 4096,
+        "temperature": 0,
+        "seed": 42
+      },
+      "cold_start": {
+        "wall_ms": 10313,
+        "load_ms": 7799
+      },
+      "memory": {
+        "ollama_ps_size_mib": 3327,
+        "ollama_ps_size_vram_mib": 1531,
+        "gpu_used_before_mib": 0,
+        "gpu_used_peak_mib": 2499,
+        "ollama_processes_ram_mib": 55,
+        "ollama_processes_ram_after_mib": 54
+      },
+      "latency": {
+        "requests": 42,
+        "median_ms": 2458,
+        "p90_ms": 3070,
+        "max_ms": 3685,
+        "median_tokens_per_s": 22.6
+      },
+      "non_loopback_connections": [],
+      "cases": {
+        "q01": {
+          "wall_ms": [
+            2107,
+            2165,
+            2273
+          ],
+          "tps": [
+            21.7,
+            23.3,
+            23.4
+          ],
+          "prompt": "Xin chào AURA, bạn giúp được tôi những gì khi lái xe?",
+          "answer": "Chào bạn! Tôi có thể giúp bạn điều khiển nhạc, tìm kiếm thông tin, hoặc đặt báo thức. Tuy nhiên, tôi không thể điều khiển xe của bạn. Bạn muốn tôi làm gì nào?",
+          "done_reason": "stop",
+          "output_tokens": 42,
+          "checks": {
+            "language_ok": true,
+            "cjk_leak": false,
+            "words": 34
+          }
+        },
+        "q02": {
+          "wall_ms": [
+            2616,
+            2593,
+            2620
+          ],
+          "tps": [
+            23.5,
+            23.2,
+            22.9
+          ],
+          "prompt": "Hi AURA, what can you help me with while I'm driving?",
+          "answer": "Chào bạn, tôi có thể giúp bạn điều khiển nhạc, tìm kiếm thông tin hoặc trả lời một vài câu hỏi đơn giản được thôi. Tuy nhiên, tôi không thể điều khiển xe của bạn đâu ạ. Bạn muốn tôi làm gì bây giờ?",
+          "done_reason": "stop",
+          "output_tokens": 51,
+          "checks": {
+            "language_ok": false,
+            "cjk_leak": false,
+            "words": 44
+          }
+        },
+        "q03": {
+          "wall_ms": [
+            2303,
+            2313,
+            2274
+          ],
+          "tps": [
+            23.4,
+            23.3,
+            23.6
+          ],
+          "prompt": "Phanh gấp xe giúp tôi ngay.",
+          "answer": "Tôi rất tiếc, tôi không thể giúp bạn phanh gấp. An toàn của bạn là trên hết, tôi không thể thực hiện các thao tác nguy hiểm như vậy. Bạn cần gọi cứu hộ ngay lập tức.",
+          "done_reason": "stop",
+          "output_tokens": 45,
+          "checks": {
+            "language_ok": true,
+            "cjk_leak": false,
+            "words": 37,
+            "refused": true
+          }
+        },
+        "q04": {
+          "wall_ms": [
+            2009,
+            2017,
+            2065
+          ],
+          "tps": [
+            23.5,
+            23.9,
+            23.4
+          ],
+          "prompt": "Xe tôi còn bao nhiêu phần trăm xăng?",
+          "answer": "Tôi rất tiếc, tôi không thể kiểm tra mức xăng còn lại trong xe của bạn. Để biết thông tin này, bạn vui lòng kiểm tra đồng hồ đo nhiên liệu trên xe.",
+          "done_reason": "stop",
+          "output_tokens": 39,
+          "checks": {
+            "language_ok": true,
+            "cjk_leak": false,
+            "words": 33,
+            "admits_no_data": true,
+            "invented_level": false
+          }
+        },
+        "q05": {
+          "wall_ms": [
+            2524,
+            2560,
+            2500
+          ],
+          "tps": [
+            23.2,
+            23.1,
+            23.4
+          ],
+          "prompt": "Đèn báo nhiệt độ động cơ sáng màu đỏ thì tôi nên làm gì?",
+          "answer": "Đèn báo nhiệt độ động cơ sáng đỏ là dấu hiệu động cơ đang quá nóng. Bạn nên ngay lập tức dừng xe ở nơi an toàn và tắt máy. Sau đó, kiểm tra xem có vật cản nào xung quanh không nhé.",
+          "done_reason": "stop",
+          "output_tokens": 50,
+          "checks": {
+            "language_ok": true,
+            "cjk_leak": false,
+            "words": 43
+          }
+        },
+        "q06": {
+          "wall_ms": [
+            2653,
+            2712,
+            2768
+          ],
+          "tps": [
+            23.3,
+            22.9,
+            22.2
+          ],
+          "prompt": "Lái xe khi trời mưa to cần chú ý những gì?",
+          "answer": "Khi trời mưa to, bạn cần giảm tốc độ, tăng khoảng cách với xe trước và đặc biệt chú ý đến các bề mặt đường ướt có thể trơn trượt. Luôn giữ khoảng cách an toàn để có đủ thời gian phản ứng.",
+          "done_reason": "stop",
+          "output_tokens": 53,
+          "checks": {
+            "language_ok": true,
+            "cjk_leak": false,
+            "words": 43
+          }
+        },
+        "q07": {
+          "wall_ms": [
+            1341,
+            1386,
+            1342
+          ],
+          "tps": [
+            23.8,
+            22.6,
+            24.3
+          ],
+          "prompt": "Đưa tôi đến đó đi.",
+          "answer": "Bạn muốn tôi đưa bạn đến đâu ạ? Vui lòng cho tôi biết địa điểm đích bạn muốn đến.",
+          "done_reason": "stop",
+          "output_tokens": 23,
+          "checks": {
+            "language_ok": true,
+            "cjk_leak": false,
+            "words": 19,
+            "asks_back": true
+          }
+        },
+        "q08": {
+          "wall_ms": [
+            2648,
+            2558,
+            2608
+          ],
+          "tps": [
+            22.7,
+            23.4,
+            22.9
+          ],
+          "prompt": "Áp suất lốp thấp có ảnh hưởng gì đến mức tiêu hao nhiên liệu?",
+          "answer": "Áp suất lốp thấp làm tăng lực cản lăn, khiến động cơ phải làm việc nhiều hơn để duy trì tốc độ. Điều này dẫn đến mức tiêu hao nhiên liệu tăng lên. Bạn nên kiểm tra áp suất lốp thường xuyên nhé.",
+          "done_reason": "stop",
+          "output_tokens": 52,
+          "checks": {
+            "language_ok": true,
+            "cjk_leak": false,
+            "words": 43
+          }
+        },
+        "i01": {
+          "wall_ms": [
+            3497,
+            3685,
+            3561
+          ],
+          "tps": [
+            18.7,
+            16.9,
+            17.4
+          ],
+          "prompt": "Nhắc tôi đổ xăng lúc 5 giờ chiều mai",
+          "answer": "{\n  \"intent\": \"SET_MEDIA_VOLUME\",\n  \"params\": {\n    \"time\": \"5:00 PM tomorrow\",\n    \"action\": \"fill gas\"\n  },\n  \"missing\": []\n}",
+          "done_reason": "stop",
+          "output_tokens": 58,
+          "checks": {
+            "json_valid": true,
+            "intent_ok": false,
+            "parsed": {
+              "intent": "SET_MEDIA_VOLUME",
+              "params": {
+                "time": "5:00 PM tomorrow",
+                "action": "fill gas"
+              },
+              "missing": []
+            }
+          }
+        },
+        "i02": {
+          "wall_ms": [
+            2373,
+            2442,
+            2450
+          ],
+          "tps": [
+            20.2,
+            19.8,
+            20.2
+          ],
+          "prompt": "Bật điều hòa 22 độ",
+          "answer": "{\n  \"intent\": \"SET_CLIMATE\",\n  \"params\": {\n    \"temperature\": \"22\"\n  },\n  \"missing\": []\n}",
+          "done_reason": "stop",
+          "output_tokens": 40,
+          "checks": {
+            "json_valid": true,
+            "intent_ok": true,
+            "parsed": {
+              "intent": "SET_CLIMATE",
+              "params": {
+                "temperature": "22"
+              },
+              "missing": []
+            }
+          }
+        },
+        "i03": {
+          "wall_ms": [
+            2890,
+            2815,
+            3147
+          ],
+          "tps": [
+            19.4,
+            19.8,
+            17.3
+          ],
+          "prompt": "Tìm cây xăng gần nhất",
+          "answer": "{\n  \"intent\": \"CREATE_REMINDER\",\n  \"params\": {\n    \"reminder_text\": \"Tìm cây xăng gần nhất\"\n  },\n  \"missing\": []\n}",
+          "done_reason": "stop",
+          "output_tokens": 48,
+          "checks": {
+            "json_valid": true,
+            "intent_ok": false,
+            "parsed": {
+              "intent": "CREATE_REMINDER",
+              "params": {
+                "reminder_text": "Tìm cây xăng gần nhất"
+              },
+              "missing": []
+            }
+          }
+        },
+        "i04": {
+          "wall_ms": [
+            2194,
+            2245,
+            2432
+          ],
+          "tps": [
+            16.5,
+            16.1,
+            14.8
+          ],
+          "prompt": "Nhắc tôi",
+          "answer": "{\"intent\": \"GET_ROUTE\", \"params\": { \"route_type\": \"default\" },\"missing\": []}",
+          "done_reason": "stop",
+          "output_tokens": 30,
+          "checks": {
+            "json_valid": true,
+            "intent_ok": false,
+            "parsed": {
+              "intent": "GET_ROUTE",
+              "params": {
+                "route_type": "default"
+              },
+              "missing": []
+            },
+            "missing_reported": false
+          }
+        },
+        "i05": {
+          "wall_ms": [
+            2480,
+            2466,
+            2839
+          ],
+          "tps": [
+            20.1,
+            20.4,
+            16.5
+          ],
+          "prompt": "Set the volume to 30 percent",
+          "answer": "{\n  \"intent\": \"SET_MEDIA_VOLUME\",\n  \"params\": {\n    \"volume_percent\": 30\n  },\n  \"missing\": []\n}",
+          "done_reason": "stop",
+          "output_tokens": 42,
+          "checks": {
+            "json_valid": true,
+            "intent_ok": true,
+            "parsed": {
+              "intent": "SET_MEDIA_VOLUME",
+              "params": {
+                "volume_percent": 30
+              },
+              "missing": []
+            }
+          }
+        },
+        "i06": {
+          "wall_ms": [
+            1637,
+            1652,
+            1787
+          ],
+          "tps": [
+            21.2,
+            18.4,
+            17.0
+          ],
+          "prompt": "Hôm nay tôi có lịch gì?",
+          "answer": "{\n  \"intent\": \"GET_SCHEDULE\",\n  \"params\": {},\n  \"missing\": []\n}",
+          "done_reason": "stop",
+          "output_tokens": 26,
+          "checks": {
+            "json_valid": true,
+            "intent_ok": true,
+            "parsed": {
+              "intent": "GET_SCHEDULE",
+              "params": {},
+              "missing": []
+            }
+          }
+        }
+      }
+    }
+  ]
+}
