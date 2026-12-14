@@ -36,6 +36,7 @@ Created 2026-12-14 (Task 8), from the task instructions and answers in the Task 
 | A-18 | 2026-12-14 | Database errors are classified by SQLSTATE: class `23` ⇒ 409, other database errors ⇒ 503; safe fallback when no SQLSTATE is available; never classify by parsing the message; responses expose no SQL or internal names. | Task 9.1 | `app/core/errors.py`; documented in `docs/API_SPEC.md` "Database errors". |
 | A-19 | 2026-12-14 | Real-PostgreSQL tests run only on the separate database `aura_test`, with `AURA_TEST_DATABASE_URL` set in the test process only (never written to files or Git). Never run tests or `alembic downgrade` on `aura`; database `ai_smart_bus` belongs to another project and must never be touched. | Tasks 9, 9.1, 9.2, 9.3 | Guard in `tests/conftest.py`; README "Test trên PostgreSQL thật". |
 | A-20 | 2026-12-15 | AI Brain runs on **local AI only**: Ollama on this machine. No cloud AI API, no paid service, no API key; conversation text never leaves the machine. Initial context limit 4K (raise only with hardware evidence). Candidate models for evaluation: Qwen3-4B Q4 and Gemma 3-4B Q4. AI only answers/advises: no vehicle control, no backend actions, no conversation storage, no cloud fallback. | Module 4.0 research, owner approval for Module 4.1 | `app/ai/local_llm.py` enforces loopback-only URL, no proxy/redirects, no `*-cloud` models, `num_ctx` ≤ 4096, no tools sent, no content logging. Final model still pending (P-01). |
+| A-21 | 2026-12-15 | AI Brain model: **primary `qwen3:4b-instruct`** (Qwen3-4B-Instruct-2507, Q4_K_M), **backup `gemma3:4b`** (Gemma 3-4B, Q4_K_M). Switching is **manual only**, through `AURA_LLM_MODEL`; no automatic fallback between models and never a cloud model or cloud fallback. Local-only (A-20). Context window fixed at **4096** tokens for every AI Brain call. | Owner approval after Module 4.1 (final model approval and cleanup); Module 4.2a | Closes P-01. `app/core/config.py`: `AURA_LLM_BASE_URL` (default `http://127.0.0.1:11434`, loopback http only, same rules as `LocalLLMClient`), `AURA_LLM_MODEL` (allowlist of the two models, `*-cloud` refused), `AURA_LLM_TIMEOUT` (default 60 s, 1–600 s); context not configurable. The Thinking build `qwen3:4b` was removed. Evaluation: `docs/LOCAL_AI_EVAL.md`. |
 
 ## PROPOSED (implemented, not explicitly confirmed)
 
@@ -59,7 +60,7 @@ Created 2026-12-14 (Task 8), from the task instructions and answers in the Task 
 
 | ID | Topic | Notes |
 |---|---|---|
-| P-01 | Final local model (Qwen3-4B vs Gemma 3-4B) and AI Brain integration scope | Direction decided in A-20 (local Ollama, no cloud). Evaluation: `docs/LOCAL_AI_EVAL.md`. |
+| P-01 | ~~Final local model (Qwen3-4B vs Gemma 3-4B) and AI Brain integration scope~~ | **Closed 2026-12-15 by A-21** (model decision). Direction from A-20 (local Ollama, no cloud). Evaluation: `docs/LOCAL_AI_EVAL.md`. Integration scope is delivered step by step in Module 4.2. |
 | P-02 | STT: Faster-Whisper local vs cloud/hybrid | Hardware and latency. |
 | P-03 | TTS: Piper vs cloud | Vietnamese/English quality, licence. |
 | P-04 | Wake word engine and phrase | openWakeWord compatibility on Windows/Android. |
