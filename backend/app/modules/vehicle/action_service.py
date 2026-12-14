@@ -36,13 +36,15 @@ from app.adapters.vehicle.base import (
     VehicleInfo,
 )
 from app.adapters.vehicle.registry import SimulatorRegistry
-from app.adapters.vehicle.simulator import VehicleSimulator
+from app.adapters.vehicle.simulator import SimulatorMode, VehicleSimulator
 from app.core.auth import Principal
-from app.core.errors import ActionNotCompletedError, NotFoundError
+from app.core.errors import ActionNotCompletedError, ConflictError, NotFoundError
 from app.models import ActionStatus, Vehicle, VehicleActionHistory
 from app.modules.vehicle import repository
 from app.modules.vehicle.action_schemas import ActionRead, ActionRequest
 from app.modules.vehicle.safety import PolicyResult, SafetyPolicy, sanitize_parameters
+from app.modules.vehicle.schemas import VehicleStatusResponse
+from app.modules.vehicle.service import build_status
 
 logger = logging.getLogger(__name__)
 
@@ -281,9 +283,7 @@ def get_action(
 
 def vehicle_status(
     session: Session, principal: Principal, registry: SimulatorRegistry, vehicle_id: uuid.UUID
-):  # -> VehicleStatusResponse (import kept local to avoid a cycle)
-    from app.modules.vehicle.service import build_status
-
+) -> VehicleStatusResponse:
     vehicle = owned_vehicle(session, principal, vehicle_id)
     if vehicle.adapter_type is not AdapterType.SIMULATOR:  # pragma: no cover - Phase A
         raise NotFoundError("Vehicle not found")
@@ -311,3 +311,21 @@ def set_connection(
         "audit vehicle.connection vehicle_id=%s state=%s", vehicle.id, sim.connection_state.value
     )
     return vehicle
+
+
+def set_simulator_mode(
+    session: Session,
+    principal: Principal,
+    registry: SimulatorRegistry,
+    vehicle_id: uuid.UUID,
+    mode: SimulatorMode,
+) -> VehicleStatusResponse:
+    """Simulation scenario control (park/drive) for the vehicle's SIMULATOR.
+    Not a vehicle control action: it only changes the simulated scenario."""
+    vehicle = owned_vehicle(session, principal, vehicle_id)
+    sim = simulator_for(registry, vehicle)
+    try:
+        sim.set_mode(mode)
+    except ValueError as exc:
+        raise ConflictError(str(exc)) from exc
+    return build_status(sim)

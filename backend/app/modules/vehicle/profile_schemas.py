@@ -108,3 +108,9 @@ class VehicleList(BaseModel):
     total: int
     limit: int
     offset: int
+
+
+class ActiveVehicle(BaseModel):
+    """``vehicle`` is null when the user has not selected an active vehicle."""
+
+    vehicle: VehicleRead | None

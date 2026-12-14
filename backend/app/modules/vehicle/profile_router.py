@@ -10,6 +10,7 @@ from app.core.auth import CurrentPrincipal
 from app.database.session import get_db
 from app.modules.vehicle import profile_service as service
 from app.modules.vehicle.profile_schemas import (
+    ActiveVehicle,
     VehicleCreate,
     VehicleList,
     VehicleRead,
@@ -50,6 +51,30 @@ def list_vehicles(
     )
 
 
+# Declared before "/{vehicle_id}" so that "active" is not parsed as a UUID.
+@router.get("/active", response_model=ActiveVehicle, responses=_ERRORS)
+def get_active_vehicle(principal: CurrentPrincipal, session: DbSession) -> ActiveVehicle:
+    """The caller's active vehicle, or ``{"vehicle": null}`` if none is selected."""
+    vehicle = service.get_active_vehicle(session, principal)
+    return ActiveVehicle(vehicle=VehicleRead.model_validate(vehicle) if vehicle else None)
+
+
+@router.post("/{vehicle_id}/activate", response_model=VehicleRead, responses=_ERRORS | _NOT_FOUND)
+def activate_vehicle(
+    vehicle_id: uuid.UUID, principal: CurrentPrincipal, session: DbSession
+) -> VehicleRead:
+    """Make this the caller's only active vehicle (previous one is deactivated)."""
+    return VehicleRead.model_validate(service.activate_vehicle(session, principal, vehicle_id))
+
+
+@router.post("/{vehicle_id}/deactivate", response_model=VehicleRead, responses=_ERRORS | _NOT_FOUND)
+def deactivate_vehicle(
+    vehicle_id: uuid.UUID, principal: CurrentPrincipal, session: DbSession
+) -> VehicleRead:
+    """Mark the vehicle as not in use (idempotent). History is untouched."""
+    return VehicleRead.model_validate(service.deactivate_vehicle(session, principal, vehicle_id))
+
+
 @router.get("/{vehicle_id}", response_model=VehicleRead, responses=_ERRORS | _NOT_FOUND)
 def get_vehicle(
     vehicle_id: uuid.UUID, principal: CurrentPrincipal, session: DbSession
@@ -71,7 +96,7 @@ def update_vehicle(
     | _NOT_FOUND
     | {
         400: {"description": "Deletion not confirmed"},
-        409: {"description": "Vehicle has actions in progress"},
+        409: {"description": "Vehicle has action history: deactivate it instead"},
     },
 )
 def delete_vehicle(

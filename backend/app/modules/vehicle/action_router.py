@@ -19,7 +19,7 @@ from app.models import ActionStatus
 from app.modules.vehicle import action_service as service
 from app.modules.vehicle.action_schemas import ActionList, ActionRead, ActionRequest
 from app.modules.vehicle.profile_schemas import VehicleRead
-from app.modules.vehicle.schemas import VehicleStatusResponse
+from app.modules.vehicle.schemas import SimulatorModeRequest, VehicleStatusResponse
 
 router = APIRouter(prefix="/api/vehicles", tags=["vehicle control"])
 
@@ -55,6 +55,22 @@ def get_vehicle_status(
 ) -> VehicleStatusResponse:
     """Current status from the vehicle's adapter (SIMULATOR data is labelled)."""
     return service.vehicle_status(session, principal, registry, vehicle_id)
+
+
+@router.post(
+    "/{vehicle_id}/simulator/mode",
+    response_model=VehicleStatusResponse,
+    responses=_COMMON | {409: {"description": "Mode change impossible (e.g. empty tank)"}},
+)
+def set_simulator_mode(
+    vehicle_id: uuid.UUID,
+    body: SimulatorModeRequest,
+    principal: CurrentPrincipal,
+    session: DbSession,
+    registry: Registry,
+) -> VehicleStatusResponse:
+    """SIMULATOR scenario: PARKED or DRIVING (deterministic drive profile)."""
+    return service.set_simulator_mode(session, principal, registry, vehicle_id, body.mode)
 
 
 @router.post("/{vehicle_id}/connect", response_model=VehicleRead, responses=_COMMON)

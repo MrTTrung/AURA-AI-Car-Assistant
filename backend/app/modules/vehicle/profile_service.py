@@ -4,13 +4,13 @@ import logging
 import uuid
 from decimal import Decimal
 
-from sqlalchemy import delete, exists, select
+from sqlalchemy import Uuid, bindparam, exists, select, text, update
 from sqlalchemy.orm import Session
 
 from app.adapters.vehicle.registry import SimulatorRegistry
 from app.core.auth import Principal
 from app.core.errors import ConflictError, DomainValidationError, NotFoundError
-from app.models import ActionStatus, FuelType, Vehicle, VehicleActionHistory
+from app.models import FuelType, Vehicle, VehicleActionHistory
 from app.modules.vehicle import repository
 from app.modules.vehicle.profile_schemas import VehicleCreate, VehicleUpdate
 
@@ -78,33 +78,83 @@ def update_vehicle(
     return vehicle
 
 
+HAS_HISTORY_MESSAGE = (
+    "This vehicle has action history and cannot be deleted. "
+    "Deactivate it instead (POST /api/vehicles/{id}/deactivate)."
+)
+
+
 def delete_vehicle(
     session: Session, principal: Principal, vehicle_id: uuid.UUID, registry: SimulatorRegistry
 ) -> None:
-    """Delete a vehicle and, intentionally, its action history.
+    """Physically delete a vehicle only if it has NO action history.
 
-    - Refused (409) while an action is still PENDING (CLAUDE.md §5.4).
-    - History rows are deleted explicitly in the same transaction (the FK is
-      RESTRICT, so nothing is ever removed by an implicit cascade).
+    Action history (SUCCESS / FAILED / REJECTED / PENDING) is never deleted or
+    modified by this operation; a vehicle with history answers 409 and should be
+    deactivated instead. (The FK is RESTRICT as a database-level safety net.)
     """
-    from app.modules.vehicle.action_service import reconcile_stale_pending
-
     vehicle = _get_or_404(session, principal, vehicle_id)
-    reconcile_stale_pending(session, vehicle.id)
-    in_progress = session.scalar(
-        select(
-            exists().where(
-                VehicleActionHistory.vehicle_id == vehicle.id,
-                VehicleActionHistory.status == ActionStatus.PENDING,
-            )
-        )
+    has_history = session.scalar(
+        select(exists().where(VehicleActionHistory.vehicle_id == vehicle.id))
     )
-    if in_progress:
-        raise ConflictError("Vehicle has actions in progress; try again when they finish")
-    removed = session.execute(
-        delete(VehicleActionHistory).where(VehicleActionHistory.vehicle_id == vehicle.id)
-    ).rowcount
+    if has_history:
+        raise ConflictError(HAS_HISTORY_MESSAGE)
     session.delete(vehicle)
     session.commit()
     registry.remove(vehicle_id)
-    logger.info("audit vehicle.deleted vehicle_id=%s history_rows=%s", vehicle_id, removed)
+    logger.info("audit vehicle.deleted vehicle_id=%s", vehicle_id)
+
+
+# ------------------------------------------------------------------ active vehicle
+_LOCK_USER = text("UPDATE users SET id = id WHERE id = :uid").bindparams(
+    bindparam("uid", type_=Uuid)
+)
+
+
+def _lock_principal(session: Session, principal: Principal) -> None:
+    """Serialize active-vehicle changes per user inside the current transaction.
+
+    A no-op UPDATE takes a row lock on PostgreSQL and the write lock on SQLite,
+    so concurrent activate/deactivate requests of the same user run one after
+    another. The partial unique index ``uq_vehicles_owner_active`` remains the
+    final guarantee of "at most one active vehicle per owner".
+    """
+    session.execute(_LOCK_USER, {"uid": principal.user_id})
+
+
+def get_active_vehicle(session: Session, principal: Principal) -> Vehicle | None:
+    return session.scalars(
+        select(Vehicle).where(Vehicle.owner_id == principal.user_id, Vehicle.is_active.is_(True))
+    ).one_or_none()
+
+
+def activate_vehicle(session: Session, principal: Principal, vehicle_id: uuid.UUID) -> Vehicle:
+    _lock_principal(session, principal)
+    vehicle = _get_or_404(session, principal, vehicle_id)
+    if not vehicle.is_active:
+        # Clear the previous active vehicle first (same transaction), then set the new one.
+        session.execute(
+            update(Vehicle)
+            .where(
+                Vehicle.owner_id == principal.user_id,
+                Vehicle.is_active.is_(True),
+                Vehicle.id != vehicle.id,
+            )
+            .values(is_active=False)
+            .execution_options(synchronize_session=False)
+        )
+        vehicle.is_active = True
+    session.commit()
+    session.refresh(vehicle)
+    logger.info("audit vehicle.activated vehicle_id=%s", vehicle.id)
+    return vehicle
+
+
+def deactivate_vehicle(session: Session, principal: Principal, vehicle_id: uuid.UUID) -> Vehicle:
+    _lock_principal(session, principal)
+    vehicle = _get_or_404(session, principal, vehicle_id)
+    vehicle.is_active = False
+    session.commit()
+    session.refresh(vehicle)
+    logger.info("audit vehicle.deactivated vehicle_id=%s", vehicle.id)
+    return vehicle

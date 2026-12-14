@@ -469,10 +469,15 @@ def test_vehicle_status_is_labelled_and_profile_aware(dev_client):
     assert body["fields"]["climate_power"]["available"] is True
 
 
-def test_delete_vehicle_removes_its_history_explicitly(dev_client, dev_app, car, db_engine):
+def test_vehicle_with_history_cannot_be_deleted(dev_client, dev_app, car, db_engine):
+    """Owner decision (Task 5): history is kept; such a vehicle is never physically deleted."""
     act(dev_client, car, "CLIMATE_ON")
     act(dev_client, car, "BRAKE")
-    assert len(rows(db_engine)) == 2
-    assert dev_client.delete(f"{BASE}/{car}", params={"confirm": "true"}).status_code == 204
-    assert rows(db_engine) == []
-    assert dev_app.state.simulators.peek(uuid.UUID(car)) is None
+    act(dev_client, car, "MEDIA_MUTE")
+    before = [(h.id, h.status, h.result, h.completed_at) for h in rows(db_engine)]
+    r = dev_client.delete(f"{BASE}/{car}", params={"confirm": "true"})
+    assert r.status_code == 409
+    assert "deactivate" in r.json()["detail"].lower()
+    assert dev_client.get(f"{BASE}/{car}").status_code == 200
+    assert [(h.id, h.status, h.result, h.completed_at) for h in rows(db_engine)] == before
+    assert dev_app.state.simulators.peek(uuid.UUID(car)) is not None
