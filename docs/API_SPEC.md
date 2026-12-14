@@ -70,7 +70,8 @@ All return `VehicleStatusResponse` (200).
 ```
 
 Field keys: `speed_kmh`, `engine_rpm`, `fuel_level_pct`, `ev_battery_pct`, `battery_voltage_v`,
-`engine_temp_c`, `odometer_km`, `climate_power`, `climate_target_c`, `media_volume`.
+`engine_temp_c`, `odometer_km`, `climate_power`, `climate_target_c`, `media_volume`, `media_muted`.
+`vehicle.make`, `vehicle.model`, `vehicle.year` may be `null`.
 Rule: `available=false` ⇒ `value=null` and `updated_at=null`.
 
 ## Vehicles — `/api/vehicles` (authenticated)
@@ -84,7 +85,7 @@ else answers **404**, exactly like a missing one (no existence leak).
 | GET | `/api/vehicles?limit=20&offset=0` | 200 `VehicleList` | 401, 422 (limit 1–100, offset ≥ 0), 503 |
 | GET | `/api/vehicles/{vehicle_id}` | 200 `VehicleRead` | 401, 404, 422 (bad UUID), 503 |
 | PATCH | `/api/vehicles/{vehicle_id}` | 200 `VehicleRead` | 401, 404, 422, 503 |
-| DELETE | `/api/vehicles/{vehicle_id}?confirm=true` | 204 | 400 (no `confirm=true`), 401, 404, 422, 503 |
+| DELETE | `/api/vehicles/{vehicle_id}?confirm=true` | 204 | 400 (no `confirm=true`), 401, 404, 409 (actions in progress), 422, 503 |
 
 ### `VehicleCreate` (unknown fields ⇒ 422, incl. `owner_id`, `user_id`, `id`, `is_active`, `connection_status`)
 
@@ -109,3 +110,73 @@ initially `DISCONNECTED`), `is_active` (bool), `created_at`, `updated_at`. `owne
 
 ### `VehicleList`
 `{"items": [VehicleRead], "total": int, "limit": int, "offset": int}`, newest first.
+
+Deleting a vehicle also deletes **its action history**, explicitly and in the same
+transaction (the database FK is `RESTRICT`; nothing is removed by an implicit cascade).
+
+## Vehicle control (authenticated, SIMULATOR only)
+
+Flow: principal → ownership (404) → `PENDING` record → **SafetyPolicy** → adapter
+→ read-back verification → `SUCCESS` / `FAILED` / `REJECTED`. The router never calls
+an adapter directly. Real vehicles are never controlled.
+
+| Method | Path | Success | Errors |
+|---|---|---|---|
+| GET | `/api/vehicles/{id}/status` | 200 `VehicleStatusResponse` | 401, 404, 422, 503 |
+| POST | `/api/vehicles/{id}/connect` | 200 `VehicleRead` | 401, 404, 422, 503 |
+| POST | `/api/vehicles/{id}/disconnect` | 200 `VehicleRead` | 401, 404, 422, 503 |
+| POST | `/api/vehicles/{id}/actions` | 201 `ActionRead` (`SUCCESS`) | 401, 404, 422 (body invalid, or `REJECTED`), 500/503 (`FAILED`) |
+| GET | `/api/vehicles/{id}/actions` | 200 `ActionList` | 401, 404, 422, 503 |
+| GET | `/api/vehicles/{id}/actions/{action_id}` | 200 `ActionRead` | 401, 404, 422, 503 |
+
+- One simulator per vehicle profile, in memory (state resets on backend restart).
+  Its initial connection is the vehicle's `connection_status` (new vehicles: `DISCONNECTED`);
+  connect/disconnect persist it. EV profiles report `fuel_level_pct`, `engine_rpm`,
+  `engine_temp_c` as `NOT_SUPPORTED` (not modelled — no invented values).
+
+### `ActionRequest` (unknown fields ⇒ 422, not recorded)
+
+```json
+{ "action": "CLIMATE_SET_TEMPERATURE", "parameters": { "temperature_c": 22.5 } }
+```
+
+`action`: `^[A-Z][A-Z0-9_]{0,63}$`; `parameters`: object, ≤ 10 keys. `user_id`, `owner_id`,
+`status`, `result`, `adapter_type`, `completed_at`… are rejected — the server decides them.
+
+| action | parameters | rule |
+|---|---|---|
+| `CLIMATE_ON` / `CLIMATE_OFF` | – | |
+| `CLIMATE_SET_TEMPERATURE` | `temperature_c` number | 16–30 °C, multiple of 0.5 |
+| `CLIMATE_GET_STATUS` | – | read-only |
+| `MEDIA_SET_VOLUME` | `volume` integer | 0–100 |
+| `MEDIA_VOLUME_UP` / `MEDIA_VOLUME_DOWN` | `step` integer, default 5 | 1–20; result must stay within 0–100 |
+| `MEDIA_MUTE` / `MEDIA_UNMUTE` | – | |
+
+Strict types: booleans are not numbers, strings are not numbers, `NaN`/`Infinity` rejected.
+Out-of-range values are **rejected, never clamped**. Brake/throttle/steering/engine/airbag/…
+(`SAFETY_CRITICAL_FORBIDDEN`) are always rejected.
+
+### Outcomes
+
+| HTTP | `status` | `result` |
+|---|---|---|
+| 201 | `SUCCESS` | `{"state": {"climate_power", "climate_target_c", "media_volume", "media_muted"}}` (read back from adapter) |
+| 422 | `REJECTED` | `{"reason_code", "message"}` — `ACTION_NOT_ALLOWED`, `SAFETY_CRITICAL_FORBIDDEN`, `ADAPTER_NOT_SUPPORTED`, `UNKNOWN_PARAMETER`, `MISSING_PARAMETER`, `INVALID_PARAMETER_TYPE`, `OUT_OF_RANGE` |
+| 503 | `FAILED` | `ADAPTER_UNAVAILABLE`, `ADAPTER_COMMAND_FAILED`, `VERIFICATION_FAILED` |
+| 500 | `FAILED` | `INTERNAL_ERROR` (generic message) |
+
+Non-201 outcome body: `{"detail": "...", "correlation_id": "...", "action": ActionRead}`.
+A request for a vehicle that is missing or not owned answers 404 and records nothing.
+If the database fails: 503 `Database unavailable`; nothing is executed, or (if the result
+could not be saved) the simulator change is reverted and the record stays `PENDING`.
+`PENDING` records older than 30 s are reconciled to `FAILED` / `STALE_PENDING`.
+
+### `ActionRead`
+`id`, `vehicle_id`, `action`, `parameters` (sanitized: allowlisted keys with finite numbers/booleans
+only; other values become `"<str>"`, `"<non-finite>"`…, unknown keys are only counted as
+`_unknown_parameters`), `adapter_type`, `status`, `result`, `correlation_id`
+(= the request's `X-Correlation-ID`), `created_at`, `completed_at` (UTC).
+
+### `GET /api/vehicles/{id}/actions`
+Query: `limit` 1–100 (20), `offset` ≥ 0, `status` (`PENDING|SUCCESS|FAILED|REJECTED`),
+`since` (inclusive), `until` (exclusive) ISO-8601. Newest first.

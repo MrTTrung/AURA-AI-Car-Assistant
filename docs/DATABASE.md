@@ -1,4 +1,4 @@
-# AURA database (draft — revision 0001)
+# AURA database (draft — revision 0002)
 
 PostgreSQL via SQLAlchemy 2 (pg8000 driver) and Alembic. Schema is a minimal foundation;
 the remaining BA tables are added with their modules. Final schema, retention and
@@ -37,6 +37,28 @@ No auth columns yet — added once the authentication method is decided.
 | created_at, updated_at | timestamptz | |
 
 License plate is intentionally not stored yet (sensitive; protection approach pending).
+
+## `vehicle_action_history` (revision 0002)
+| Column | Type | Notes |
+|---|---|---|
+| id | uuid PK | |
+| vehicle_id | uuid FK → vehicles.id | `ON DELETE RESTRICT` |
+| user_id | uuid FK → users.id | `ON DELETE RESTRICT`; requesting principal |
+| action | varchar(64) | as requested (validated pattern) |
+| parameters | JSONB (JSON on SQLite) | sanitized: numbers/booleans of allowlisted keys only |
+| adapter_type | SIMULATOR/ANDROID/OBD2/OEM | |
+| status | PENDING/SUCCESS/FAILED/REJECTED | |
+| result | JSONB, nullable | `{"state": …}` or `{"reason_code", "message"}` — never secrets |
+| correlation_id | varchar(64) | request correlation id |
+| created_at | timestamptz | UTC |
+| completed_at | timestamptz, nullable | CHECK: NULL **iff** status = PENDING |
+
+Indexes: `(vehicle_id, created_at)`, `(user_id, created_at)`, partial `(created_at) WHERE status = 'PENDING'`
+(stuck-record detection).
+
+Deletion policy: the RESTRICT FKs mean history is never removed implicitly. Deleting a vehicle
+(confirmed by the user) deletes its history explicitly in the service, and is refused (409)
+while an action is still PENDING. Retention for history is not yet decided.
 
 ## Migration policy
 - `python -m alembic upgrade head` / `python -m alembic downgrade -1` (use `python -m`: Windows App Control may block pip-generated `.exe` launchers). Never edit a migration that ran on a shared database — add a new one.

@@ -12,8 +12,9 @@ mọi dữ liệu xe đến từ **Vehicle Simulator** và luôn được gắn 
 | Backend FastAPI, health check, correlation ID, CORS theo môi trường | ✅ Có |
 | Vehicle Simulator (đỗ/chạy, mất kết nối, lỗi, reset) | ✅ Có — dữ liệu mô phỏng |
 | Cockpit Dashboard (React) hiển thị trạng thái xe mô phỏng | ✅ Có |
-| PostgreSQL + SQLAlchemy + Alembic (bảng `users`, `vehicles`) | ✅ Migration đầu tiên |
+| PostgreSQL + SQLAlchemy + Alembic (`users`, `vehicles`, `vehicle_action_history`) | ✅ Migration 0001–0002 |
 | Vehicle Profile CRUD `/api/vehicles` (kiểm tra quyền sở hữu) + màn hình "Xe" | ✅ Có |
+| Điều khiển điều hòa/media **mô phỏng** qua SafetyPolicy + lịch sử hành động (migration 0002) | ✅ Có — chỉ SIMULATOR |
 | Voice (wake word, STT, TTS), AI Brain, Navigation, Reminder | ⏳ Chưa làm |
 | Xác thực người dùng | 🟡 Development principal (chỉ môi trường dev); JWT chưa làm |
 | Xe thật / OBD-II / Android | ⛔ Ngoài phạm vi Phase A |
@@ -83,7 +84,7 @@ Script sẽ:
    ```powershell
    cd backend
    .\.venv\Scripts\python.exe -m alembic upgrade head
-   .\.venv\Scripts\python.exe -m alembic current      # phải hiện: 0001 (head)
+   .\.venv\Scripts\python.exe -m alembic current      # phải hiện: 0002 (head)
    ```
 
    Rollback toàn bộ (chỉ trên DB phát triển): `.\.venv\Scripts\python.exe -m alembic downgrade base`
@@ -155,4 +156,6 @@ cd backend; .\.venv\Scripts\python.exe -m pytest tests\test_migrations.py -rs
 
 - Chưa có authentication thật (JWT). `/api/simulator/*` không yêu cầu đăng nhập (dev/demo, không chứa dữ liệu cá nhân).
 - Dashboard cập nhật bằng polling 1 giây; WebSocket sẽ dùng khi chốt hợp đồng realtime.
-- Chưa có chọn xe active, kết nối adapter cho hồ sơ xe, lịch sử hành động. Dashboard vẫn hiển thị xe mô phỏng mặc định của simulator.
+- Chưa có chọn xe active. Dashboard vẫn hiển thị xe mô phỏng mặc định (`/api/simulator`); điều khiển theo từng xe nằm ở màn hình **Xe → Điều khiển**.
+- Simulator của từng xe lưu trong bộ nhớ: khởi động lại backend thì trạng thái điều hòa/âm lượng về mặc định (lịch sử vẫn còn trong DB).
+- Xóa xe sẽ xóa luôn lịch sử hành động của xe đó (có chủ đích); chính sách lưu trữ (retention) chưa quyết định.
