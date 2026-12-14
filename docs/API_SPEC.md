@@ -198,3 +198,45 @@ only; other values become `"<str>"`, `"<non-finite>"`…, unknown keys are only 
 ### `GET /api/vehicles/{id}/actions`
 Query: `limit` 1–100 (20), `offset` ≥ 0, `status` (`PENDING|SUCCESS|FAILED|REJECTED`),
 `since` (inclusive), `until` (exclusive) ISO-8601. Newest first.
+
+## Reminders — `/api/reminders` (authenticated)
+
+In-app only (no SMS / e-mail / push). Scoped to the principal: another user's reminder ⇒ **404**,
+like a missing one. Unknown body fields (incl. `owner_id`, `user_id`, `id`, `completed_at`) ⇒ 422.
+
+| Method | Path | Success | Errors |
+|---|---|---|---|
+| POST | `/api/reminders` | 201 `ReminderRead` | 401, 422, 503 |
+| GET | `/api/reminders` | 200 `ReminderList` | 401, 422, 503 |
+| GET | `/api/reminders/{id}` | 200 `ReminderRead` | 401, 404, 422 (bad UUID), 503 |
+| PATCH | `/api/reminders/{id}` | 200 `ReminderRead` | 401, 404, 422, 503 |
+| POST | `/api/reminders/{id}/complete` | 200 `ReminderRead` | 401, 404, 409 (cancelled), 422, 503 |
+| DELETE | `/api/reminders/{id}?confirm=true` | 204 | 400 (no `confirm=true`), 401, 404, 422, 503 |
+
+### `ReminderCreate`
+| Field | Type | Rules |
+|---|---|---|
+| title | string | required, trimmed, 1–200 |
+| description | string \| null | trimmed, ≤ 2000; empty ⇒ null |
+| reminder_type | `GENERAL` `MAINTENANCE` `FUEL_CHARGE` `APPOINTMENT` `DOCUMENT` | default `GENERAL` |
+| remind_at | ISO 8601 **with offset** (e.g. `2026-12-15T08:00:00+07:00`) | naive ⇒ 422; not in the past (60 s tolerance); ≤ 10 years ahead. Stored and returned in UTC (`Z`). |
+| vehicle_id | UUID \| null | must be one of the caller's vehicles, else 422 `vehicle_id: vehicle not found` |
+
+### `ReminderUpdate`
+Same fields, all optional, plus `status` ∈ `PENDING` (reopen) | `CANCELLED`. `status: COMPLETED`
+⇒ 422 (use `/complete`). `null` for `title`, `reminder_type`, `remind_at`, `status` ⇒ 422; empty
+body ⇒ 422. A new `remind_at` must be in the future when the reminder is (or becomes) `PENDING`.
+Changing `status` clears `completed_at`.
+
+### Status rules
+`PENDING → COMPLETED` (`/complete`, sets `completed_at`; repeating it returns the same record),
+`PENDING ↔ CANCELLED`, `COMPLETED → PENDING` (PATCH). Completing a `CANCELLED` reminder ⇒ 409.
+
+### `ReminderRead`
+All fields above plus `id`, `status`, `completed_at`, `created_at`, `updated_at` (UTC) and
+`is_overdue` (server-computed: `PENDING` and `remind_at` < now). `owner_id` is not exposed.
+
+### `GET /api/reminders`
+Query: `status`, `reminder_type`, `vehicle_id`, `due` (`overdue` = PENDING and past;
+`upcoming` = PENDING within the next 24 h), `limit` 1–100 (50), `offset` ≥ 0. Sorted by
+`remind_at` ascending. Response `{"items", "total", "limit", "offset"}`.

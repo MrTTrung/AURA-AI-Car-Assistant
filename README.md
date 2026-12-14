@@ -12,10 +12,11 @@ mọi dữ liệu xe đến từ **Vehicle Simulator** và luôn được gắn 
 | Backend FastAPI, health check, correlation ID, CORS theo môi trường | ✅ Có |
 | Vehicle Simulator (đỗ/chạy, mất kết nối, lỗi, reset) | ✅ Có — dữ liệu mô phỏng |
 | Cockpit Dashboard (React) hiển thị trạng thái xe mô phỏng | ✅ Có |
-| PostgreSQL + SQLAlchemy + Alembic (`users`, `vehicles`, `vehicle_action_history`) | ✅ Migration 0001–0002 |
+| PostgreSQL + SQLAlchemy + Alembic (`users`, `vehicles`, `vehicle_action_history`, `reminders`) | ✅ Migration 0001–0003 |
 | Vehicle Profile CRUD `/api/vehicles` (kiểm tra quyền sở hữu) + màn hình "Xe" | ✅ Có |
 | Điều khiển điều hòa/media **mô phỏng** qua SafetyPolicy + lịch sử hành động (migration 0002) | ✅ Có — chỉ SIMULATOR |
-| Voice (wake word, STT, TTS), AI Brain, Navigation, Reminder | ⏳ Chưa làm |
+| Nhắc nhở `/api/reminders` + màn hình "Nhắc nhở" (chỉ hiển thị trong ứng dụng) | ✅ Có |
+| Voice (wake word, STT, TTS), AI Brain, Navigation | ⏳ Chưa làm |
 | Xác thực người dùng | 🟡 Development principal (chỉ môi trường dev); JWT chưa làm |
 | Xe thật / OBD-II / Android | ⛔ Ngoài phạm vi Phase A |
 
@@ -28,6 +29,7 @@ backend/            FastAPI (Python 3.11)
     api/            health check
     adapters/vehicle/  hợp đồng VehicleAdapter + SIMULATOR
     modules/vehicle/   schema, service, router simulator
+    modules/personal/  reminders (schema, service, router)
     database/       engine/session, Base
     models/         SQLAlchemy models
   alembic/          migrations
@@ -162,4 +164,7 @@ cd backend; .\.venv\Scripts\python.exe -m pytest tests\test_migrations.py -rs
 - "Bỏ chọn hoạt động" chỉ bỏ trạng thái active; hồ sơ xe vẫn nằm trong danh sách. Trạng thái lưu trữ/ẩn xe cần migration mới (chưa làm).
 - `/api/simulator/*` (simulator demo dùng chung) vẫn còn ở backend nhưng giao diện không dùng nữa.
 - Simulator của từng xe lưu trong bộ nhớ: khởi động lại backend thì trạng thái điều hòa/âm lượng về mặc định (lịch sử vẫn còn trong DB).
-- Xóa xe sẽ xóa luôn lịch sử hành động của xe đó (có chủ đích); chính sách lưu trữ (retention) chưa quyết định.
+- Xe đã có lịch sử hành động không xóa được (lịch sử được giữ lại); chính sách lưu trữ (retention) chưa quyết định.
+- Nhắc nhở chỉ hiển thị trong ứng dụng khi mở màn hình: chưa có SMS, email, push notification hay cảnh báo khi đến giờ.
+- Giờ nhắc hiển thị và nhập theo giờ Việt Nam (`Asia/Ho_Chi_Minh`); chưa có cài đặt múi giờ theo người dùng.
+- SQLite (chỉ dùng cho dev/test) không bật foreign key trong app; các quan hệ quan trọng được xử lý tường minh trong service.

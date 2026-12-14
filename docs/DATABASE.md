@@ -66,6 +66,33 @@ Active vehicle: `vehicles.is_active` + partial unique index `uq_vehicles_owner_a
 Activation clears the previous active vehicle in the same transaction, after locking the owner's
 `users` row so concurrent activations are serialised (PostgreSQL row lock).
 
+## `reminders` (revision 0003)
+
+| Column | Type | Notes |
+|---|---|---|
+| id | uuid PK | |
+| owner_id | uuid FK → users.id | `ON DELETE RESTRICT` |
+| vehicle_id | uuid FK → vehicles.id, nullable | `ON DELETE SET NULL` |
+| title | varchar(200) | required, trimmed, 1–200 (API) |
+| description | varchar(2000), nullable | empty ⇒ NULL |
+| reminder_type | varchar(20) + CHECK | `GENERAL` `MAINTENANCE` `FUEL_CHARGE` `APPOINTMENT` `DOCUMENT` |
+| remind_at | timestamptz | absolute instant, stored UTC |
+| status | varchar(20) + CHECK | `PENDING` (default) `COMPLETED` `CANCELLED` |
+| completed_at | timestamptz, nullable | CHECK: set ⇔ status = `COMPLETED` |
+| created_at, updated_at | timestamptz | |
+
+Indexes: `(owner_id, status, remind_at)` (list/filter/due queries per user), `(vehicle_id)`.
+
+Owner decisions (2026-12-14, Task 6):
+- Five reminder types (above). Adding a value is a new migration; renaming/removing one needs a data migration.
+- Deleting a vehicle keeps its reminders and unlinks them. The service sets `vehicle_id = NULL`
+  explicitly in the same transaction; the FK `SET NULL` is the database-level safety net.
+- `DELETE /api/reminders/{id}?confirm=true` is a hard delete (personal data the user can remove);
+  `CANCELLED` keeps a reminder without deleting it. No soft delete.
+- `remind_at` must be sent with a UTC offset; naive times are rejected (422).
+
+Not included (no decision yet): recurrence, notification channels, per-user timezone setting.
+
 ## Migration policy
 - `python -m alembic upgrade head` / `python -m alembic downgrade -1` (use `python -m`: Windows App Control may block pip-generated `.exe` launchers). Never edit a migration that ran on a shared database — add a new one.
 - `tests/test_migrations.py` checks upgrade → no model drift → constraints → downgrade (SQLite),
