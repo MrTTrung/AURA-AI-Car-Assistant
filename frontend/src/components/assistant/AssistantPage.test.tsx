@@ -30,11 +30,11 @@ describe('AssistantPage', () => {
     expect(within(chips).getByText('Sẵn sàng')).toHaveAttribute('aria-current', 'step')
   })
 
-  it('shows the microphone button but keeps it disabled (not wired yet)', () => {
-    render(<AssistantPage />)
+  it('disables the microphone and points to the text box when the browser has no speech API', () => {
+    render(<AssistantPage />) // jsdom: no SpeechRecognition
     const mic = screen.getByRole('button', { name: 'Bật microphone' })
     expect(mic).toBeDisabled()
-    expect(mic).toHaveAccessibleDescription(/Microphone chưa được bật/)
+    expect(mic).toHaveAccessibleDescription(/không hỗ trợ nhận dạng giọng nói.*ô văn bản/)
   })
 
   it('sends typed text and answers honestly without claiming to understand', async () => {

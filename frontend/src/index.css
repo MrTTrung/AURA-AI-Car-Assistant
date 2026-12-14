@@ -961,6 +961,36 @@ input[type='range']:focus-visible {
 .mic-help {
   font-size: 0.9rem;
 }
+.mic-active {
+  border-color: var(--accent);
+  color: var(--accent);
+  box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.25);
+}
+.mic-consent,
+.listening-panel {
+  display: grid;
+  gap: 12px;
+  padding: 14px 16px;
+  border-radius: 10px;
+  border: 1px solid var(--accent);
+  background: rgba(56, 189, 248, 0.08);
+}
+.mic-consent-text {
+  margin: 0;
+  font-size: 1.05rem;
+  line-height: 1.45;
+}
+.listening-panel {
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+}
+.listening-text {
+  margin: 0;
+  display: grid;
+  gap: 4px;
+  font-size: 1.1rem;
+  overflow-wrap: anywhere;
+}
 @media (max-width: 760px) {
   .composer {
     grid-template-columns: auto minmax(0, 1fr);
