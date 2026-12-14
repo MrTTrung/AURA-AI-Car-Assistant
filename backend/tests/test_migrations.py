@@ -4,12 +4,12 @@
   downgrade 0003->0002 and 0002->0001 (earlier data kept) -> upgrade again ->
   downgrade base.
 - PostgreSQL offline SQL generation (no connection needed).
-- Real PostgreSQL round-trip only if AURA_TEST_DATABASE_URL is set
-  (must point to a disposable database: it is upgraded then downgraded).
+- Real PostgreSQL round-trip only if AURA_TEST_DATABASE_URL is set. It must point
+  to a separate, empty database whose name contains "test" (checked by the
+  ``pg_test_url`` fixture): it is upgraded then downgraded.
 """
 
 import io
-import os
 import uuid
 from datetime import UTC, datetime
 from pathlib import Path
@@ -291,9 +291,5 @@ def test_postgresql_offline_sql() -> None:
     assert "UPDATE alembic_version SET version_num='0003'" in sql
 
 
-@pytest.mark.skipif(
-    not os.environ.get("AURA_TEST_DATABASE_URL"),
-    reason="AURA_TEST_DATABASE_URL not set (disposable PostgreSQL database)",
-)
-def test_postgresql_round_trip() -> None:
-    _assert_round_trip(os.environ["AURA_TEST_DATABASE_URL"])
+def test_postgresql_round_trip(pg_test_url: str) -> None:
+    _assert_round_trip(pg_test_url)

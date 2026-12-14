@@ -1,6 +1,5 @@
 """Task 5: active vehicle selection, dashboard data and deletion policy."""
 
-import os
 import threading
 import uuid
 from pathlib import Path
@@ -141,12 +140,8 @@ def test_concurrent_activation_keeps_exactly_one_active(tmp_path: Path):
     _run_concurrent_activation(_sqlite_engine(tmp_path))
 
 
-@pytest.mark.skipif(
-    not os.environ.get("AURA_TEST_DATABASE_URL"),
-    reason="AURA_TEST_DATABASE_URL not set (disposable PostgreSQL database)",
-)
-def test_concurrent_activation_postgresql():
-    engine = create_engine(os.environ["AURA_TEST_DATABASE_URL"], pool_size=20)
+def test_concurrent_activation_postgresql(pg_test_url: str):
+    engine = create_engine(pg_test_url, pool_size=20)
     try:
         _run_concurrent_activation(engine)
     finally:
