@@ -9,6 +9,28 @@ Common behaviour:
   Responses never include stack traces, SQL or connection details.
 - 503 `Database unavailable` when the database is not configured or unreachable.
 
+### Database errors
+
+Database exceptions that reach the API (normally prevented by service-level checks; they
+mainly occur on races) are classified by **SQLSTATE**, not by the driver's exception class
+(`app/core/errors.py`: `sqlstate_of`, `is_integrity_violation`):
+
+| Condition | Response |
+|---|---|
+| SQLSTATE class `23` (integrity constraint violation: `23505` unique, `23503` foreign key, `23001` `ON DELETE RESTRICT`, `23514` check, `23502` not null, …) | **409** `Request conflicts with existing data` |
+| Any other SQLSTATE (e.g. `08006` connection lost, `42P01` undefined table) | **503** `Database unavailable` |
+| No SQLSTATE available (e.g. SQLite, or a connection refused before the server answered) | Fallback on SQLAlchemy's class: `IntegrityError` ⇒ 409, anything else ⇒ 503 |
+| Database not configured | **503** `Database unavailable` |
+
+- SQLSTATE is read from the driver exception: psycopg 3 `.sqlstate`, psycopg2 `.pgcode`,
+  pg8000 the `"C"` field of the server error dict in `args[0]`. Only a 5-character
+  alphanumeric code is accepted; the error message is never parsed.
+- Why: pg8000 raises `IntegrityError` only for `23505`; CHECK and foreign-key violations
+  arrive as `ProgrammingError` and would otherwise be reported as 503.
+- SQLite has no SQLSTATE, so behaviour there is unchanged (`IntegrityError` ⇒ 409).
+- The response body is only `{"detail", "correlation_id"}` — no SQL, parameters, table or
+  constraint names. Logs record only the driver exception class and the SQLSTATE.
+
 ## Authentication
 
 The server resolves a **principal** for every protected request; clients never send a user id.

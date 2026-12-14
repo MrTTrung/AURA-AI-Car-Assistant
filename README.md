@@ -12,7 +12,7 @@ mọi dữ liệu xe đến từ **Vehicle Simulator** và luôn được gắn 
 | Backend FastAPI, health check, correlation ID, CORS theo môi trường | ✅ Có |
 | Vehicle Simulator (đỗ/chạy, mất kết nối, lỗi, reset) | ✅ Có — dữ liệu mô phỏng |
 | Cockpit Dashboard (React) hiển thị trạng thái xe mô phỏng | ✅ Có |
-| PostgreSQL + SQLAlchemy + Alembic (`users`, `vehicles`, `vehicle_action_history`, `reminders`) | ✅ Migration 0001–0003 |
+| PostgreSQL + SQLAlchemy + Alembic (`users`, `vehicles`, `vehicle_action_history`, `reminders`) | ✅ Migration 0001–0003, đã kiểm thử trên PostgreSQL 18.6 ([kết quả](docs/DATABASE.md#postgresql-verification)) |
 | Vehicle Profile CRUD `/api/vehicles` (kiểm tra quyền sở hữu) + màn hình "Xe" | ✅ Có |
 | Điều khiển điều hòa/media **mô phỏng** qua SafetyPolicy + lịch sử hành động (migration 0002) | ✅ Có — chỉ SIMULATOR |
 | Nhắc nhở `/api/reminders` + màn hình "Nhắc nhở" (chỉ hiển thị trong ứng dụng) | ✅ Có |
@@ -101,7 +101,10 @@ Script sẽ:
    .\.venv\Scripts\python.exe -m alembic current      # phải hiện: 0003 (head)
    ```
 
-   Rollback toàn bộ (chỉ trên DB phát triển): `.\.venv\Scripts\python.exe -m alembic downgrade base`
+   Lệnh `alembic` dùng `AURA_DATABASE_URL` (biến môi trường của phiên nếu có, nếu không thì từ
+   `backend\.env`), nên phải chạy trong thư mục `backend`.
+   **Không chạy `alembic downgrade`** trên database phát triển (`aura`) hoặc production: downgrade
+   xóa bảng và dữ liệu. Downgrade chỉ được kiểm thử trên database test riêng (xem [Kiểm thử](#kiểm-thử)).
 
 Nếu chưa cấu hình DB, để trống `AURA_DATABASE_URL=`; health check sẽ báo `not_configured`
 và các API cần DB (như `/api/vehicles`) trả `503`.
@@ -126,6 +129,7 @@ Nếu không bật, `/api/vehicles` trả `401`.
 | `/api/vehicles`, `/api/reminders` trả `401` | Thiếu `AURA_DEV_PRINCIPAL_ENABLED=true` trong `backend\.env` (file tạo trước Task 2 không có dòng này), hoặc chưa khởi động lại backend |
 | Health check: `database: unavailable` | Sai mật khẩu/URL trong `AURA_DATABASE_URL` (PostgreSQL báo `28P01 password authentication failed`), database chưa tạo, hoặc chưa khởi động lại backend |
 | API trả `503` sau khi kết nối được | Chưa chạy `alembic upgrade head` |
+| Không kết nối được dù mật khẩu đúng (host bị hiểu sai) | Mật khẩu chứa `@ : / % # ?` nhưng chưa URL-encode trong `AURA_DATABASE_URL`, ví dụ `@` phải viết `%40` |
 
 ## Chạy dự án
 
@@ -163,14 +167,59 @@ powershell -ExecutionPolicy Bypass -File scripts\test.ps1
 
 Chạy: `ruff check`, `ruff format --check`, `pytest` (backend) và `oxlint`, `tsc`, `vitest`, `vite build` (frontend).
 
-Test trên PostgreSQL thật (migration upgrade/downgrade, chọn xe đồng thời) dùng một database
-**riêng, trống, có chữ `test` trong tên** (ví dụ `aura_test`). Test tự từ chối chạy nếu tên không
-có `test` hoặc database đang có dữ liệu — **không bao giờ** trỏ vào database `aura`:
+Test thường dùng SQLite trong bộ nhớ và **không bao giờ** đọc `backend\.env` hay kết nối `aura`.
+
+### Test trên PostgreSQL thật
+
+Hai test integration (`test_postgresql_round_trip`: upgrade/downgrade migration và constraint;
+`test_concurrent_activation_postgresql`: chọn xe đồng thời) chạy trên PostgreSQL thật (đã kiểm thử
+với PostgreSQL 18.6, driver pg8000) khi có biến `AURA_TEST_DATABASE_URL`; nếu không có, chúng
+được bỏ qua (`2 skipped`).
+
+Quy tắc an toàn:
+- Chỉ dùng một database **riêng, trống, có chữ `test` trong tên** (ví dụ `aura_test`, tạo ở bước
+  [Cấu hình PostgreSQL](#cấu-hình-postgresql-tùy-chọn-nhưng-nên-làm)). Test **xóa bảng** trong database này.
+- **Không bao giờ** trỏ vào `aura` (database phát triển), database production hoặc database của dự án khác.
+- Test tự **từ chối chạy** (báo lỗi, không bỏ qua) nếu URL không phải PostgreSQL, tên database
+  không có `test` (kiểm tra *trước khi* kết nối) hoặc database có bảng khác ngoài `alembic_version`.
+- Chỉ đặt biến trong **phiên PowerShell hiện tại**. Không ghi mật khẩu thật vào `.env.example`,
+  README, script hay Git.
+
+PowerShell (nhập mật khẩu ẩn, tự URL-encode, không lưu vào lịch sử lệnh):
 
 ```powershell
-$env:AURA_TEST_DATABASE_URL = "postgresql+pg8000://aura:MAT_KHAU_MANH@localhost:5432/aura_test"
-cd backend; .\.venv\Scripts\python.exe -m pytest -rs
+cd backend
+$sec = Read-Host "Mat khau PostgreSQL cua user aura" -AsSecureString
+$plain = [System.Net.NetworkCredential]::new("", $sec).Password
+$env:AURA_TEST_DATABASE_URL = "postgresql+pg8000://aura:$([uri]::EscapeDataString($plain))@127.0.0.1:5432/aura_test"
+Remove-Variable plain, sec
+
+.\.venv\Scripts\python.exe -m pytest -rs tests\test_migrations.py::test_postgresql_round_trip
+.\.venv\Scripts\python.exe -m pytest -rs tests\test_active_vehicle.py::test_concurrent_activation_postgresql
+.\.venv\Scripts\python.exe -m pytest -rs        # toàn bộ backend: không còn dòng "skipped"
+
+Remove-Item Env:AURA_TEST_DATABASE_URL          # xóa biến khi xong
 ```
+
+Chạy các test PostgreSQL **tuần tự** (không chạy song song): chúng dùng chung một database.
+
+Nếu một test PostgreSQL thất bại giữa chừng, bảng có thể còn lại trong `aura_test` và lần chạy sau
+sẽ bị từ chối với `database is not empty`. Đây là hành vi đúng của cơ chế bảo vệ. Hãy xem nguyên nhân
+trước, rồi mới dọn **chỉ `aura_test`**, bằng cách cho Alembic dùng URL test trong phiên hiện tại
+(biến môi trường được ưu tiên hơn `backend\.env`):
+
+```powershell
+# Dừng ngay nếu biến test chưa đặt hoặc không trỏ tới aura_test (nếu không, Alembic sẽ
+# quay về backend\.env và downgrade database aura).
+if ($env:AURA_TEST_DATABASE_URL -notmatch '/aura_test$') { throw "AURA_TEST_DATABASE_URL khong tro toi aura_test" }
+$env:AURA_DATABASE_URL = $env:AURA_TEST_DATABASE_URL   # chỉ trong phiên này
+.\.venv\Scripts\python.exe -m alembic downgrade base
+Remove-Item Env:AURA_DATABASE_URL                      # trả lại cấu hình từ backend\.env
+```
+
+Không dùng `DROP DATABASE`, `TRUNCATE` hay xóa tay để dọn.
+
+Kết quả nghiệm thu PostgreSQL gần nhất: [docs/DATABASE.md](docs/DATABASE.md#postgresql-verification).
 
 ## Nguyên tắc dữ liệu xe
 

@@ -33,6 +33,8 @@ Created 2026-12-14 (Task 8), from the task instructions and answers in the Task 
 | A-15 | 2026-12-14 | Dashboard card "Nhắc nhở sắp tới": next 5 PENDING reminders, labelled Quá hạn / Hôm nay / Sắp đến hạn, "Xem tất cả" and open-to-edit. | Task 7 | |
 | A-16 | 2026-12-14 | Do not enable SQLite foreign keys globally (Task 8). Relationships that matter are handled explicitly in the services. | Task 8 | See P-11. |
 | A-17 | 2026-12-14 | Git: feature branches stacked from `develop`; no push, no merge, no destructive commands without explicit permission. | Tasks 1–8, CLAUDE.md §14 | All work is still on local feature branches (no remote configured). |
+| A-18 | 2026-12-14 | Database errors are classified by SQLSTATE: class `23` ⇒ 409, other database errors ⇒ 503; safe fallback when no SQLSTATE is available; never classify by parsing the message; responses expose no SQL or internal names. | Task 9.1 | `app/core/errors.py`; documented in `docs/API_SPEC.md` "Database errors". |
+| A-19 | 2026-12-14 | Real-PostgreSQL tests run only on the separate database `aura_test`, with `AURA_TEST_DATABASE_URL` set in the test process only (never written to files or Git). Never run tests or `alembic downgrade` on `aura`; database `ai_smart_bus` belongs to another project and must never be touched. | Tasks 9, 9.1, 9.2, 9.3 | Guard in `tests/conftest.py`; README "Test trên PostgreSQL thật". |
 
 ## PROPOSED (implemented, not explicitly confirmed)
 

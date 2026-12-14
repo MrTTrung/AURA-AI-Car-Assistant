@@ -95,5 +95,33 @@ Not included (no decision yet): recurrence, notification channels, per-user time
 
 ## Migration policy
 - `python -m alembic upgrade head` / `python -m alembic downgrade -1` (use `python -m`: Windows App Control may block pip-generated `.exe` launchers). Never edit a migration that ran on a shared database — add a new one.
+- The Alembic CLI uses `AURA_DATABASE_URL` (environment first, then `backend/.env`), so run it from `backend/`.
+  **Never downgrade the development (`aura`) or a production database**: downgrade drops tables and data.
+  Downgrades are exercised only by the tests, on a disposable test database.
 - `tests/test_migrations.py` checks upgrade → no model drift → constraints → downgrade (SQLite),
   PostgreSQL offline SQL, and an optional real PostgreSQL round-trip (`AURA_TEST_DATABASE_URL`).
+- Real-PostgreSQL tests are guarded by the `pg_test_url` fixture (`tests/conftest.py`): the URL
+  must be PostgreSQL, the database name must contain `test` (checked before connecting) and the
+  database must hold no table other than `alembic_version`; otherwise the test fails (not skips).
+  Setup and PowerShell commands: README, section "Test trên PostgreSQL thật".
+- Constraint violations are asserted by SQLSTATE on PostgreSQL (`23505` unique, `23503` foreign
+  key, `23001` `ON DELETE RESTRICT`, `23514` check), because pg8000 raises `IntegrityError` only
+  for `23505`. API mapping of these errors: `docs/API_SPEC.md`, "Database errors".
+
+## PostgreSQL verification
+
+Snapshot at the acceptance of **Task 9.2 (2026-12-14)**, commit `4bcfcba` on
+`feature/postgres-integrity-errors`. Later changes are not covered by these results.
+
+| Item | Result |
+|---|---|
+| Server / driver | PostgreSQL 18.6, pg8000 1.31.8 (SQLAlchemy 2.1.10, Alembic 1.20.1) |
+| Development database `aura` | `alembic upgrade head` from empty ⇒ `0003 (head)`; no drift between models and schema |
+| `test_postgresql_round_trip` (on `aura_test`) | Passed: upgrade 0001→0003, no drift, constraints with exact SQLSTATE, `SET NULL` on reminders, downgrade 0002/0001/base with earlier data kept |
+| `test_concurrent_activation_postgresql` (on `aura_test`) | Passed: 16 concurrent activations, exactly one active vehicle |
+| Backend suite with PostgreSQL enabled | 258 passed, 0 skipped |
+| Frontend | 69 tests passed |
+| Static checks / build | Ruff lint + format, oxlint, TypeScript, production build: passed |
+
+Tests ran sequentially against the disposable `aura_test` only; it was left empty
+(`alembic_version` with no row) afterwards.
