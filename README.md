@@ -1,0 +1,143 @@
+# AURA — AI Car Assistant
+
+Trợ lý ô tô ưu tiên giọng nói (voice-first). Repository này đang ở **Phase A — Virtual Car Assistant**:
+mọi dữ liệu xe đến từ **Vehicle Simulator** và luôn được gắn nhãn `SIMULATOR`.
+
+> Yêu cầu sản phẩm và quy tắc làm việc: xem [CLAUDE.md](CLAUDE.md).
+
+## Trạng thái hiện tại (v0.1.0)
+
+| Thành phần | Trạng thái |
+|---|---|
+| Backend FastAPI, health check, correlation ID, CORS theo môi trường | ✅ Có |
+| Vehicle Simulator (đỗ/chạy, mất kết nối, lỗi, reset) | ✅ Có — dữ liệu mô phỏng |
+| Cockpit Dashboard (React) hiển thị trạng thái xe mô phỏng | ✅ Có |
+| PostgreSQL + SQLAlchemy + Alembic (bảng `users`, `vehicles`) | ✅ Migration đầu tiên |
+| Voice (wake word, STT, TTS), AI Brain, Navigation, Reminder | ⏳ Chưa làm |
+| Xác thực người dùng (authentication) | ⏳ Chưa quyết định |
+| Xe thật / OBD-II / Android | ⛔ Ngoài phạm vi Phase A |
+
+## Cấu trúc
+
+```text
+backend/            FastAPI (Python 3.11)
+  app/
+    core/           cấu hình, logging, correlation ID
+    api/            health check
+    adapters/vehicle/  hợp đồng VehicleAdapter + SIMULATOR
+    modules/vehicle/   schema, service, router simulator
+    database/       engine/session, Base
+    models/         SQLAlchemy models
+  alembic/          migrations
+  tests/            pytest
+frontend/           React + TypeScript + Vite (Cockpit UI)
+scripts/            setup / chạy dev / chạy test (PowerShell)
+docs/               API_SPEC.md, DATABASE.md
+```
+
+## Yêu cầu hệ thống (Windows)
+
+- Windows 10/11, PowerShell 5.1+
+- Python **3.11** (kiểm tra: `py -3.11 --version`)
+- Node.js **20+** (đã kiểm thử với Node 26) và npm
+- PostgreSQL **16+** (đã kiểm thử offline với 18) — *tùy chọn*: dashboard và simulator chạy được khi chưa có DB
+- Git
+
+## Cài đặt lần đầu
+
+Mở PowerShell tại thư mục dự án (`C:\Car Assistant`):
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts\setup.ps1
+```
+
+Script sẽ:
+1. Tạo `backend\.venv` bằng Python 3.11 và cài `backend\requirements-dev.txt`.
+2. Tạo `backend\.env` từ `backend\.env.example` **nếu chưa có** (không bao giờ ghi đè).
+3. Chạy `npm ci` trong `frontend\`.
+
+> **Lưu ý Windows Smart App Control:** máy có bật App Control có thể chặn DLL biên dịch của
+> SQLAlchemy và `psycopg-binary`. Vì vậy dự án dùng SQLAlchemy bản pure-Python
+> (`DISABLE_SQLALCHEMY_CEXT=1`, `--no-binary sqlalchemy`) và driver PostgreSQL **pg8000** (pure-Python).
+
+## Cấu hình PostgreSQL (tùy chọn nhưng nên làm)
+
+1. Tạo user và database (thay `MAT_KHAU_MANH` bằng mật khẩu của bạn; lệnh sẽ hỏi mật khẩu của user `postgres`):
+
+   ```powershell
+   & "C:\Program Files\PostgreSQL\18\bin\psql.exe" -U postgres -h localhost -c "CREATE ROLE aura LOGIN PASSWORD 'MAT_KHAU_MANH';"
+   & "C:\Program Files\PostgreSQL\18\bin\psql.exe" -U postgres -h localhost -c "CREATE DATABASE aura OWNER aura;"
+   ```
+
+2. Sửa `backend\.env`:
+
+   ```ini
+   AURA_DATABASE_URL=postgresql+pg8000://aura:MAT_KHAU_MANH@localhost:5432/aura
+   ```
+
+   File `.env` đã nằm trong `.gitignore` — **không commit** file này.
+
+3. Chạy migration:
+
+   ```powershell
+   cd backend
+   .\.venv\Scripts\python.exe -m alembic upgrade head
+   .\.venv\Scripts\python.exe -m alembic current      # phải hiện: 0001 (head)
+   ```
+
+   Rollback toàn bộ (chỉ trên DB phát triển): `.\.venv\Scripts\python.exe -m alembic downgrade base`
+
+Nếu chưa cấu hình DB, để trống `AURA_DATABASE_URL=`; health check sẽ báo `not_configured`.
+
+## Chạy dự án
+
+Mở **hai** cửa sổ PowerShell:
+
+```powershell
+# Cửa sổ 1 - backend: http://127.0.0.1:8000  (API docs: /docs)
+powershell -ExecutionPolicy Bypass -File scripts\dev-backend.ps1
+
+# Cửa sổ 2 - frontend: http://localhost:5173
+powershell -ExecutionPolicy Bypass -File scripts\dev-frontend.ps1
+```
+
+Mở trình duyệt tại **http://localhost:5173**. Vite chuyển tiếp `/api/*` sang backend nên không cần cấu hình CORS khi dev.
+
+### Kiểm tra nhanh
+
+```powershell
+Invoke-RestMethod http://127.0.0.1:8000/api/health
+Invoke-RestMethod http://127.0.0.1:8000/api/simulator/status
+Invoke-RestMethod -Method Post http://127.0.0.1:8000/api/simulator/mode -ContentType application/json -Body '{"mode":"DRIVING"}'
+```
+
+Trên Dashboard, dùng khung **Điều khiển Simulator** để: bắt đầu chạy/dừng xe, ngắt/kết nối lại adapter,
+giả lập lỗi, đặt lại trạng thái ban đầu. Khi mất kết nối hoặc lỗi, mọi số liệu hiển thị `—` kèm lý do.
+
+## Kiểm thử
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts\test.ps1
+```
+
+Chạy: `ruff check`, `ruff format --check`, `pytest` (backend) và `oxlint`, `tsc`, `vitest`, `vite build` (frontend).
+
+Test migration trên PostgreSQL thật (dùng một database **riêng, có thể xóa**, vì test sẽ upgrade rồi downgrade):
+
+```powershell
+$env:AURA_TEST_DATABASE_URL = "postgresql+pg8000://aura:MAT_KHAU_MANH@localhost:5432/aura_test"
+cd backend; .\.venv\Scripts\python.exe -m pytest tests\test_migrations.py -rs
+```
+
+## Nguyên tắc dữ liệu xe
+
+- Simulator **không bao giờ** chạm vào phần cứng xe thật.
+- Mọi trường trạng thái có `available`, `source`, `is_simulated`, `updated_at`.
+- Trường xe không hỗ trợ (ví dụ pin EV trên xe xăng) trả `value: null`, `reason: NOT_SUPPORTED` — không tự tạo số liệu.
+- Mất kết nối adapter → toàn bộ giá trị `null` (`ADAPTER_DISCONNECTED` / `ADAPTER_ERROR`).
+
+## Giới hạn đã biết
+
+- Chưa có authentication: các endpoint `/api/simulator/*` chỉ dành cho môi trường dev/demo và không chứa dữ liệu cá nhân.
+- Dashboard cập nhật bằng polling 1 giây; WebSocket sẽ dùng khi chốt hợp đồng realtime.
+- Bảng `users`/`vehicles` đã có nhưng chưa có API CRUD.
