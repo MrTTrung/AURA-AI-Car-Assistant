@@ -39,6 +39,9 @@ def _config(url: str, buffer: io.StringIO | None = None) -> Config:
 
 
 UNIQUE, FOREIGN_KEY, CHECK = "23505", "23503", "23514"  # PostgreSQL SQLSTATEs
+# ON DELETE RESTRICT reports restrict_violation, not foreign_key_violation (which is
+# what NO ACTION and inserts referencing a missing row report).
+RESTRICT = "23001"
 
 
 def _assert_round_trip(url: str) -> None:
@@ -147,7 +150,7 @@ def _assert_round_trip(url: str) -> None:
             add_action(vehicle=dbid(uuid.uuid4()))  # FK vehicles
         with violates(FOREIGN_KEY):
             add_action(user=dbid(uuid.uuid4()))  # FK users
-        with violates(FOREIGN_KEY), engine.begin() as conn:
+        with violates(RESTRICT), engine.begin() as conn:
             # RESTRICT: history is never removed by an implicit cascade.
             conn.execute(text("DELETE FROM vehicles WHERE id = :id"), {"id": dbid(car)})
 
