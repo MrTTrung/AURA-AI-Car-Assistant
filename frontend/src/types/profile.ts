@@ -28,6 +28,10 @@ export interface VehicleProfile {
   updated_at: string
 }
 
+export interface ActiveVehicle {
+  vehicle: VehicleProfile | null
+}
+
 export interface VehicleList {
   items: VehicleProfile[]
   total: number

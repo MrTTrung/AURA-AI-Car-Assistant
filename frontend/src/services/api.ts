@@ -1,5 +1,5 @@
 import type { ActionList, VehicleAction } from '../types/action'
-import type { VehicleCreate, VehicleList, VehicleProfile, VehicleUpdate } from '../types/profile'
+import type { ActiveVehicle, VehicleCreate, VehicleList, VehicleProfile, VehicleUpdate } from '../types/profile'
 import type { HealthResponse, SimulatorMode, VehicleStatus } from '../types/vehicle'
 
 // Empty base = same origin (Vite dev server proxies /api to the backend).
@@ -69,13 +69,6 @@ function formatDetail(body: { detail?: unknown }): string | null {
 
 export const api = {
   health: () => request<HealthResponse>('/api/health'),
-  simulatorStatus: () => request<VehicleStatus>('/api/simulator/status'),
-  simulatorConnect: () => request<VehicleStatus>('/api/simulator/connect', { method: 'POST' }),
-  simulatorDisconnect: () => request<VehicleStatus>('/api/simulator/disconnect', { method: 'POST' }),
-  simulatorFault: () => request<VehicleStatus>('/api/simulator/fault', { method: 'POST' }),
-  simulatorReset: () => request<VehicleStatus>('/api/simulator/reset', { method: 'POST' }),
-  simulatorMode: (mode: SimulatorMode) =>
-    request<VehicleStatus>('/api/simulator/mode', { method: 'POST', body: JSON.stringify({ mode }) }),
 
   listVehicles: (limit = 100, offset = 0) =>
     request<VehicleList>(`/api/vehicles?limit=${limit}&offset=${offset}`),
@@ -89,11 +82,24 @@ export const api = {
   deleteVehicle: (id: string) =>
     request<void>(`/api/vehicles/${encodeURIComponent(id)}?confirm=true`, { method: 'DELETE' }),
 
+  /** The server decides which vehicle is active for the authenticated user. */
+  activeVehicle: () => request<ActiveVehicle>('/api/vehicles/active'),
+  activateVehicle: (id: string) =>
+    request<VehicleProfile>(`/api/vehicles/${encodeURIComponent(id)}/activate`, { method: 'POST' }),
+  deactivateVehicle: (id: string) =>
+    request<VehicleProfile>(`/api/vehicles/${encodeURIComponent(id)}/deactivate`, { method: 'POST' }),
+
   vehicleStatus: (id: string) => request<VehicleStatus>(`/api/vehicles/${encodeURIComponent(id)}/status`),
   connectVehicle: (id: string) =>
     request<VehicleProfile>(`/api/vehicles/${encodeURIComponent(id)}/connect`, { method: 'POST' }),
   disconnectVehicle: (id: string) =>
     request<VehicleProfile>(`/api/vehicles/${encodeURIComponent(id)}/disconnect`, { method: 'POST' }),
+  /** SIMULATOR adapter only: drive/park the simulated vehicle. */
+  setVehicleSimulatorMode: (id: string, mode: SimulatorMode) =>
+    request<VehicleStatus>(`/api/vehicles/${encodeURIComponent(id)}/simulator/mode`, {
+      method: 'POST',
+      body: JSON.stringify({ mode }),
+    }),
   /** Ownership, status and adapter are decided by the server: only action + parameters are sent. */
   performAction: (id: string, action: string, parameters: Record<string, number> = {}) =>
     request<VehicleAction>(`/api/vehicles/${encodeURIComponent(id)}/actions`, {

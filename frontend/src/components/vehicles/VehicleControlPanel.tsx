@@ -7,61 +7,13 @@ import {
   VOLUME_MAX,
   VOLUME_MIN,
   VOLUME_STEP,
-  type ActionStatus,
   type ActionType,
   type VehicleAction,
 } from '../../types/action'
 import type { VehicleProfile } from '../../types/profile'
 import type { StatusField, VehicleStatus } from '../../types/vehicle'
-import { formatTime } from '../../utils/format'
-
-const ACTION_LABEL: Record<ActionType, string> = {
-  CLIMATE_ON: 'Bật điều hòa',
-  CLIMATE_OFF: 'Tắt điều hòa',
-  CLIMATE_SET_TEMPERATURE: 'Đặt nhiệt độ',
-  CLIMATE_GET_STATUS: 'Kiểm tra điều hòa',
-  MEDIA_VOLUME_UP: 'Tăng âm lượng',
-  MEDIA_VOLUME_DOWN: 'Giảm âm lượng',
-  MEDIA_SET_VOLUME: 'Đặt âm lượng',
-  MEDIA_MUTE: 'Tắt tiếng',
-  MEDIA_UNMUTE: 'Bật tiếng',
-}
-
-const STATUS_LABEL: Record<ActionStatus, string> = {
-  PENDING: 'Đang xử lý',
-  SUCCESS: 'Thành công',
-  FAILED: 'Thất bại',
-  REJECTED: 'Bị từ chối',
-}
-
-const REASON_LABEL: Record<string, string> = {
-  OUT_OF_RANGE: 'Giá trị ngoài giới hạn an toàn',
-  INVALID_PARAMETER_TYPE: 'Tham số sai kiểu',
-  MISSING_PARAMETER: 'Thiếu tham số',
-  UNKNOWN_PARAMETER: 'Tham số không hợp lệ',
-  ACTION_NOT_ALLOWED: 'Hành động không được phép',
-  SAFETY_CRITICAL_FORBIDDEN: 'Điều khiển an toàn không được hỗ trợ',
-  ADAPTER_NOT_SUPPORTED: 'Adapter không hỗ trợ điều khiển',
-  ADAPTER_UNAVAILABLE: 'Xe chưa kết nối',
-  ADAPTER_COMMAND_FAILED: 'Adapter không thực hiện được lệnh',
-  VERIFICATION_FAILED: 'Không xác nhận được kết quả',
-  STALE_PENDING: 'Không xác nhận được kết quả (quá thời gian)',
-  INTERNAL_ERROR: 'Lỗi hệ thống',
-}
-
-const label = (action: string) => ACTION_LABEL[action as ActionType] ?? action
-
-function describeOutcome(a: VehicleAction): string {
-  if (a.status === 'SUCCESS' && a.result?.state) {
-    const s = a.result.state
-    if (a.action.startsWith('CLIMATE'))
-      return `Điều hòa ${s.climate_power ? 'bật' : 'tắt'} · ${s.climate_target_c} °C`
-    return `Âm lượng ${s.media_volume}${s.media_muted ? ' (tắt tiếng)' : ''}`
-  }
-  if (a.status === 'PENDING') return 'Đang chờ xác nhận từ adapter'
-  const code = a.result?.reason_code
-  return (code && REASON_LABEL[code]) || a.result?.message || '—'
-}
+import { actionLabel } from '../../utils/actions'
+import { ActionHistoryList } from './ActionHistoryList'
 
 function explain(err: unknown): string {
   if (err instanceof ApiError) {
@@ -135,7 +87,7 @@ export function VehicleControlPanel({ vehicle, onClose }: Props) {
   }
 
   const perform = (action: ActionType, parameters: Record<string, number> = {}) =>
-    run(() => api.performAction(vehicle.id, action, parameters), `Đã thực hiện: ${label(action)}.`)
+    run(() => api.performAction(vehicle.id, action, parameters), `Đã thực hiện: ${actionLabel(action)}.`)
 
   const connected = status?.connection === 'CONNECTED'
   const power = bool(status?.fields.climate_power)
@@ -298,22 +250,7 @@ export function VehicleControlPanel({ vehicle, onClose }: Props) {
         )}
         {!history && !historyError && <p className="muted">Đang tải lịch sử…</p>}
         {history?.length === 0 && <p className="muted">Chưa có hành động nào.</p>}
-        {history && history.length > 0 && (
-          <ol className="history" aria-label="Hành động gần nhất">
-            {history.map((a) => (
-              <li key={a.id} className="history-item">
-                <span className="history-action">{label(a.action)}</span>
-                <time className="muted" dateTime={a.created_at}>
-                  {formatTime(a.created_at)}
-                </time>
-                <span className={`status status-${a.status.toLowerCase()}`}>{STATUS_LABEL[a.status]}</span>
-                <span className="muted history-outcome" title={a.result?.message}>
-                  {describeOutcome(a)}
-                </span>
-              </li>
-            ))}
-          </ol>
-        )}
+        {history && history.length > 0 && <ActionHistoryList items={history} />}
       </section>
     </section>
   )

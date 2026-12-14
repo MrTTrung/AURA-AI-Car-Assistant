@@ -23,13 +23,31 @@ function explainError(err: unknown): string {
   return err instanceof Error ? err.message : 'Lỗi không xác định'
 }
 
+/** A 409 on delete means the vehicle has action history: explain the keep-history policy. */
+async function deleteVehicle(id: string): Promise<void> {
+  try {
+    await api.deleteVehicle(id)
+  } catch (err) {
+    if (err instanceof ApiError && err.status === 409) throw new ApiError(HAS_HISTORY_TEXT, 409, err.correlationId)
+    throw err
+  }
+}
+
 const fuelLabel = (v: VehicleProfile) => FUEL_TYPES.find((f) => f.value === v.fuel_type)?.label ?? v.fuel_type
 
 function describe(v: VehicleProfile): string {
   return [v.make, v.model, v.year].filter((x) => x !== null && x !== '').join(' · ') || 'Chưa có thông tin hãng/dòng xe'
 }
 
-export function VehiclesPage() {
+const HAS_HISTORY_TEXT =
+  'Xe này đã có lịch sử hành động nên không thể xóa — lịch sử được giữ lại để đối soát. Để ngừng sử dụng xe, chọn “Bỏ chọn hoạt động”.'
+
+interface Props {
+  /** Called after the backend confirmed a change of the active vehicle. */
+  onActiveChange?: () => void
+}
+
+export function VehiclesPage({ onActiveChange }: Props = {}) {
   const [vehicles, setVehicles] = useState<VehicleProfile[] | null>(null)
   const [loadError, setLoadError] = useState<string | null>(null)
   const [mode, setMode] = useState<Mode>({ kind: 'list' })
@@ -54,7 +72,7 @@ export function VehiclesPage() {
     void load()
   }, [load])
 
-  async function run(action: () => Promise<unknown>, success: string) {
+  async function run(action: () => Promise<unknown>, success: string, activeChanged = false) {
     setBusy(true)
     setActionError(null)
     setNotice(null)
@@ -64,6 +82,7 @@ export function VehiclesPage() {
       setNotice(success)
       setMode({ kind: 'list' })
       setConfirmDelete(null)
+      if (activeChanged) onActiveChange?.()
       await load()
     } catch (err) {
       setActionError(explainError(err))
@@ -136,7 +155,7 @@ export function VehiclesPage() {
       {vehicles && vehicles.length > 0 && (
         <ul className="vehicle-list" aria-label="Danh sách xe">
           {vehicles.map((v) => (
-            <li key={v.id} className="card vehicle-item">
+            <li key={v.id} className={v.is_active ? 'card vehicle-item is-active' : 'card vehicle-item'} aria-current={v.is_active ? 'true' : undefined}>
               <div className="vehicle-main">
                 <strong className="vehicle-name">{v.display_name}</strong>
                 <span className="muted">{describe(v)}</span>
@@ -147,13 +166,18 @@ export function VehiclesPage() {
                 </span>
               </div>
               <div className="vehicle-meta">
+                {v.is_active && (
+                  <span className="badge badge-active" data-testid="active-badge">
+                    Đang hoạt động
+                  </span>
+                )}
                 <span className="badge badge-sim">{v.adapter_type}</span>
                 <span className="muted">{CONNECTION_TEXT[v.connection_status]}</span>
               </div>
               {confirmDelete === v.id ? (
                 <div className="confirm" role="group" aria-label={`Xác nhận xóa ${v.display_name}`}>
-                  <span>Xóa xe “{v.display_name}”? Không thể hoàn tác.</span>
-                  <button type="button" className="btn-danger" disabled={busy} onClick={() => run(() => api.deleteVehicle(v.id), `Đã xóa xe “${v.display_name}”.`)}>
+                  <span>Xóa xe “{v.display_name}”? Không thể hoàn tác. Xe đã có lịch sử hành động sẽ không bị xóa.</span>
+                  <button type="button" className="btn-danger" disabled={busy} onClick={() => run(() => deleteVehicle(v.id), `Đã xóa xe “${v.display_name}”.`, v.is_active)}>
                     Xác nhận xóa
                   </button>
                   <button type="button" className="btn-ghost" disabled={busy} onClick={() => setConfirmDelete(null)}>
@@ -162,6 +186,15 @@ export function VehiclesPage() {
                 </div>
               ) : (
                 <div className="btn-row">
+                  {v.is_active ? (
+                    <button type="button" disabled={busy || mode.kind !== 'list'} onClick={() => run(() => api.deactivateVehicle(v.id), `Đã bỏ chọn “${v.display_name}”. Hiện không có xe đang hoạt động.`, true)}>
+                      Bỏ chọn hoạt động
+                    </button>
+                  ) : (
+                    <button type="button" disabled={busy || mode.kind !== 'list'} onClick={() => run(() => api.activateVehicle(v.id), `Đã chọn “${v.display_name}” làm xe hoạt động.`, true)}>
+                      Chọn làm xe hoạt động
+                    </button>
+                  )}
                   <button type="button" className="btn-primary" disabled={busy || mode.kind !== 'list'} onClick={() => { setNotice(null); setMode({ kind: 'control', vehicle: v }) }}>
                     Điều khiển
                   </button>

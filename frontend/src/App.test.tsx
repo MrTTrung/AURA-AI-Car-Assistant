@@ -2,34 +2,128 @@ import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 import App from './App'
-import { HEALTH_OK, jsonResponse, makeStatus } from './test/fixtures'
+import { HEALTH_OK, jsonResponse, makeProfile, makeStatus } from './test/fixtures'
+import type { VehicleProfile } from './types/profile'
+import type { VehicleStatus } from './types/vehicle'
 
-type Handler = (url: string, init?: RequestInit) => Response | Promise<Response>
+type Handler = (url: string, init?: RequestInit) => Response | Promise<Response> | undefined
 
-function mockFetch(handler: Handler) {
-  const fn = vi.fn((input: RequestInfo | URL, init?: RequestInit) =>
-    Promise.resolve(handler(String(input), init)),
-  )
+const CAR = makeProfile()
+const EMPTY_LIST = { items: [], total: 0, limit: 5, offset: 0 }
+
+/** Default backend: health OK, CAR active, connected simulator status, no history. */
+function mockFetch(handler: Handler = () => undefined, active: VehicleProfile | null = CAR) {
+  const fn = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+    const url = String(input)
+    const custom = await handler(url, init)
+    if (custom) return custom
+    if (url.endsWith('/api/health')) return jsonResponse(HEALTH_OK)
+    if (url.endsWith('/api/vehicles/active')) return jsonResponse({ vehicle: active })
+    if (url.endsWith('/status')) return jsonResponse(makeStatus())
+    if (url.includes('/actions')) return jsonResponse(EMPTY_LIST)
+    if (url.startsWith('/api/vehicles')) return jsonResponse({ items: [], total: 0, limit: 100, offset: 0 })
+    return jsonResponse({ detail: 'unexpected' }, 500)
+  })
   vi.stubGlobal('fetch', fn)
   return fn
 }
 
-describe('AURA Cockpit dashboard', () => {
-  it('shows simulated vehicle data with a clear SIMULATOR label', async () => {
-    mockFetch((url) => (url.endsWith('/api/health') ? jsonResponse(HEALTH_OK) : jsonResponse(makeStatus())))
+describe('AURA Cockpit dashboard (active vehicle)', () => {
+  it('shows the active vehicle and its simulated data with a SIMULATOR label', async () => {
+    const fetchMock = mockFetch()
     render(<App />)
 
+    expect(await screen.findByTestId('active-vehicle-name')).toHaveTextContent('Xe gia đình')
+    expect(screen.getByText('Toyota · Vios · 2022')).toBeInTheDocument()
     expect(await screen.findByTestId('speed-value')).toHaveTextContent('42')
     expect(screen.getByRole('note')).toHaveTextContent(/SIMULATOR/)
     expect(screen.getByRole('note')).toHaveTextContent(/không phải dữ liệu xe thật/)
     expect(screen.getByTestId('connection-state')).toHaveTextContent('Đã kết nối')
     expect(screen.getByTestId('fuel')).toHaveTextContent('61,5')
+    expect(await screen.findByText('Chưa có hành động nào.')).toBeInTheDocument()
+    // Data comes from the active vehicle's endpoints, never the demo simulator.
+    const urls = fetchMock.mock.calls.map(([u]) => String(u))
+    expect(urls).toContain(`/api/vehicles/${CAR.id}/status`)
+    expect(urls).toContain(`/api/vehicles/${CAR.id}/actions?limit=5`)
+    expect(urls.some((u) => u.startsWith('/api/simulator'))).toBe(false)
+    expect(within(screen.getByRole('banner')).getByText('Xe gia đình')).toBeInTheDocument()
     await waitFor(() => expect(screen.getByTestId('backend-status')).toHaveTextContent('Máy chủ trực tuyến'))
-    expect(screen.getByTestId('backend-status')).toHaveTextContent('CSDL chưa cấu hình')
+  })
+
+  it('shows recent action history of the active vehicle', async () => {
+    mockFetch((url) =>
+      url.includes('/actions')
+        ? jsonResponse({
+            items: [
+              {
+                id: 'h1',
+                vehicle_id: CAR.id,
+                action: 'CLIMATE_ON',
+                parameters: {},
+                adapter_type: 'SIMULATOR',
+                status: 'SUCCESS',
+                result: { state: { climate_power: true, climate_target_c: 24, media_volume: 10, media_muted: false } },
+                correlation_id: 'c1',
+                created_at: '2026-12-14T08:00:00Z',
+                completed_at: '2026-12-14T08:00:00Z',
+              },
+            ],
+            total: 1,
+            limit: 5,
+            offset: 0,
+          })
+        : undefined,
+    )
+    render(<App />)
+    const list = await screen.findByRole('list', { name: 'Hành động gần nhất' })
+    expect(list).toHaveTextContent('Bật điều hòa')
+    expect(list).toHaveTextContent('Thành công')
+  })
+
+  it('shows an empty state (and no vehicle data) when no vehicle is active', async () => {
+    const fetchMock = mockFetch(() => undefined, null)
+    render(<App />)
+    expect(await screen.findByRole('heading', { name: 'Chưa chọn xe đang hoạt động' })).toBeInTheDocument()
+    expect(screen.queryByTestId('speed-value')).not.toBeInTheDocument()
+    expect(screen.queryByRole('note')).not.toBeInTheDocument()
+    expect(fetchMock.mock.calls.some(([u]) => String(u).includes('/status'))).toBe(false)
+
+    await userEvent.click(screen.getByRole('button', { name: 'Đi tới màn hình Xe' }))
+    expect(screen.getByRole('heading', { name: 'Quản lý xe' })).toBeInTheDocument()
+  })
+
+  it('shows a loading state while the active vehicle is being fetched', async () => {
+    let release: (r: Response) => void = () => {}
+    mockFetch((url) =>
+      url.endsWith('/api/vehicles/active') ? new Promise<Response>((r) => (release = r)) : undefined,
+    )
+    render(<App />)
+    expect(screen.getByText('Đang tải xe đang hoạt động…')).toBeInTheDocument()
+    release(jsonResponse({ vehicle: CAR }))
+    expect(await screen.findByTestId('active-vehicle-name')).toBeInTheDocument()
+  })
+
+  it('reports backend offline instead of showing stale or demo data', async () => {
+    mockFetch(() => {
+      throw new TypeError('Failed to fetch')
+    })
+    render(<App />)
+    expect(await screen.findByRole('alert')).toHaveTextContent('Không kết nối được máy chủ AURA')
+    expect(screen.queryByTestId('speed-value')).not.toBeInTheDocument()
+    expect(screen.queryByTestId('active-vehicle-name')).not.toBeInTheDocument()
+    await waitFor(() => expect(screen.getByTestId('backend-status')).toHaveTextContent('Máy chủ ngoại tuyến'))
+  })
+
+  it('clears the vehicle status when the status API fails', async () => {
+    mockFetch((url) => (url.endsWith('/status') ? jsonResponse({ detail: 'Database unavailable' }, 503) : undefined))
+    render(<App />)
+    expect(await screen.findByRole('alert')).toHaveTextContent('Không lấy được trạng thái xe')
+    expect(screen.queryByTestId('speed-value')).not.toBeInTheDocument()
+    expect(screen.queryByRole('note')).not.toBeInTheDocument()
   })
 
   it('never fabricates unsupported values (EV battery on a gasoline car)', async () => {
-    mockFetch((url) => (url.endsWith('/api/health') ? jsonResponse(HEALTH_OK) : jsonResponse(makeStatus())))
+    mockFetch()
     render(<App />)
     const ev = await screen.findByTestId('ev-battery')
     expect(ev).toHaveTextContent('—')
@@ -37,63 +131,65 @@ describe('AURA Cockpit dashboard', () => {
   })
 
   it('shows no values when the adapter is disconnected', async () => {
-    mockFetch((url) =>
-      url.endsWith('/api/health') ? jsonResponse(HEALTH_OK) : jsonResponse(makeStatus('DISCONNECTED')),
-    )
+    mockFetch((url) => (url.endsWith('/status') ? jsonResponse(makeStatus('DISCONNECTED')) : undefined))
     render(<App />)
     expect(await screen.findByTestId('speed-value')).toHaveTextContent('—')
     expect(screen.getByTestId('connection-state')).toHaveTextContent('Mất kết nối')
     expect(within(screen.getByTestId('fuel')).getByText('Mất kết nối')).toBeInTheDocument()
   })
 
-  it('reports backend offline instead of showing stale data', async () => {
-    mockFetch(() => {
-      throw new TypeError('Failed to fetch')
-    })
-    render(<App />)
-    expect(await screen.findByRole('alert')).toHaveTextContent('Không kết nối được máy chủ AURA')
-    expect(screen.queryByTestId('speed-value')).not.toBeInTheDocument()
-    await waitFor(() => expect(screen.getByTestId('backend-status')).toHaveTextContent('Máy chủ ngoại tuyến'))
-  })
-
-  it('simulator controls call the backend and render the returned state', async () => {
+  it('simulator controls act on the active vehicle and render the returned state', async () => {
+    const parked: VehicleStatus = { ...makeStatus(), simulator_mode: 'PARKED' }
     const fetchMock = mockFetch((url, init) => {
-      if (url.endsWith('/api/health')) return jsonResponse(HEALTH_OK)
-      if (url.endsWith('/api/simulator/disconnect') && init?.method === 'POST')
-        return jsonResponse(makeStatus('DISCONNECTED'))
-      return jsonResponse(makeStatus())
+      if (url.endsWith('/simulator/mode') && init?.method === 'POST') return jsonResponse(makeStatus())
+      if (url.endsWith('/status')) return jsonResponse(parked)
+      return undefined
     })
     render(<App />)
-    await screen.findByTestId('speed-value')
-    await userEvent.click(screen.getByRole('button', { name: 'Ngắt kết nối' }))
-
-    expect(fetchMock).toHaveBeenCalledWith('/api/simulator/disconnect', expect.objectContaining({ method: 'POST' }))
-    await waitFor(() => expect(screen.getByTestId('connection-state')).toHaveTextContent('Mất kết nối'))
+    await userEvent.click(await screen.findByRole('button', { name: 'Bắt đầu chạy' }))
+    expect(fetchMock).toHaveBeenCalledWith(
+      `/api/vehicles/${CAR.id}/simulator/mode`,
+      expect.objectContaining({ method: 'POST', body: JSON.stringify({ mode: 'DRIVING' }) }),
+    )
   })
 
-  it('navigates to the vehicle management screen', async () => {
-    mockFetch((url) => {
-      if (url.endsWith('/api/health')) return jsonResponse(HEALTH_OK)
-      if (url.startsWith('/api/vehicles')) return jsonResponse({ items: [], total: 0, limit: 100, offset: 0 })
-      return jsonResponse(makeStatus())
-    })
-    render(<App />)
-    await userEvent.click(screen.getByRole('button', { name: 'Xe' }))
-    expect(screen.getByRole('heading', { name: 'Quản lý xe' })).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Xe' })).toHaveAttribute('aria-current', 'page')
-    expect(await screen.findByText(/Chưa có xe nào/)).toBeInTheDocument()
-  })
-
-  it('surfaces backend errors from simulator actions', async () => {
+  it('surfaces backend errors from simulator controls', async () => {
     mockFetch((url, init) => {
-      if (url.endsWith('/api/health')) return jsonResponse(HEALTH_OK)
-      if (url.endsWith('/api/simulator/mode') && init?.method === 'POST')
+      if (url.endsWith('/simulator/mode') && init?.method === 'POST')
         return jsonResponse({ detail: 'Cannot start driving: simulated fuel tank is empty.' }, 409)
-      const s = makeStatus()
-      return jsonResponse({ ...s, simulator_mode: 'PARKED' })
+      if (url.endsWith('/status')) return jsonResponse({ ...makeStatus(), simulator_mode: 'PARKED' })
+      return undefined
     })
     render(<App />)
     await userEvent.click(await screen.findByRole('button', { name: 'Bắt đầu chạy' }))
     expect(await screen.findByText(/fuel tank is empty/)).toBeInTheDocument()
+  })
+
+  it('dashboard follows the newly selected active vehicle', async () => {
+    const other = makeProfile({ id: '22222222-2222-4222-8222-222222222222', display_name: 'Xe điện', is_active: false })
+    let vehicles: VehicleProfile[] = [{ ...CAR, is_active: false }, other]
+    let active: VehicleProfile | null = null
+    mockFetch((url, init) => {
+      if (url.endsWith('/api/vehicles/active')) return jsonResponse({ vehicle: active })
+      if (url.endsWith(`/${other.id}/activate`) && init?.method === 'POST') {
+        vehicles = vehicles.map((v) => ({ ...v, is_active: v.id === other.id }))
+        active = vehicles.find((v) => v.id === other.id)!
+        return jsonResponse(active)
+      }
+      if (url.startsWith('/api/vehicles?')) return jsonResponse({ items: vehicles, total: 2, limit: 100, offset: 0 })
+      return undefined
+    })
+    const user = userEvent.setup()
+    render(<App />)
+    expect(await screen.findByRole('heading', { name: 'Chưa chọn xe đang hoạt động' })).toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: 'Đi tới màn hình Xe' }))
+    const item = (await screen.findByText('Xe điện')).closest('li')!
+    await user.click(within(item).getByRole('button', { name: 'Chọn làm xe hoạt động' }))
+    expect(await screen.findByRole('status')).toHaveTextContent('Đã chọn “Xe điện” làm xe hoạt động.')
+    await waitFor(() => expect(within(screen.getByRole('banner')).getByText('Xe điện')).toBeInTheDocument())
+
+    await user.click(screen.getByRole('button', { name: 'Bảng điều khiển' }))
+    expect(await screen.findByTestId('active-vehicle-name')).toHaveTextContent('Xe điện')
   })
 })

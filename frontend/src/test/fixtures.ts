@@ -1,4 +1,5 @@
 import type { StatusField, StatusFieldKey, VehicleStatus } from '../types/vehicle'
+import type { VehicleProfile } from '../types/profile'
 
 const UNITS: Record<StatusFieldKey, string | null> = {
   speed_kmh: 'km/h',
@@ -82,4 +83,23 @@ export function jsonResponse(body: unknown, status = 200): Response {
     status,
     headers: { 'Content-Type': 'application/json' },
   })
+}
+
+export function makeProfile(overrides: Partial<VehicleProfile> = {}): VehicleProfile {
+  return {
+    id: '11111111-1111-4111-8111-111111111111',
+    display_name: 'Xe gia đình',
+    make: 'Toyota',
+    model: 'Vios',
+    year: 2022,
+    fuel_type: 'GASOLINE',
+    tank_capacity_l: 42,
+    battery_capacity_kwh: null,
+    adapter_type: 'SIMULATOR',
+    connection_status: 'CONNECTED',
+    is_active: true,
+    created_at: '2026-12-14T08:00:00Z',
+    updated_at: '2026-12-14T08:00:00Z',
+    ...overrides,
+  }
 }

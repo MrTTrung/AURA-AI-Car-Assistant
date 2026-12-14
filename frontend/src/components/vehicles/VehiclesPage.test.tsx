@@ -47,6 +47,15 @@ function fakeBackend(initial: VehicleProfile[] = []) {
     }
     const idMatch = url.match(/\/api\/vehicles\/([^?]+)/)
     if (method === 'GET') return jsonResponse({ items, total: items.length, limit: 100, offset: 0 })
+    const sel = url.match(/\/api\/vehicles\/([^/]+)\/(activate|deactivate)$/)
+    if (method === 'POST' && sel) {
+      const [, id, op] = sel
+      // Same rule as the backend: at most one active vehicle per user.
+      items = items.map((v) =>
+        op === 'activate' ? { ...v, is_active: v.id === id } : v.id === id ? { ...v, is_active: false } : v,
+      )
+      return jsonResponse(items.find((v) => v.id === id))
+    }
     if (method === 'POST') {
       const created = vehicle({ ...body, id: `id-${items.length + 1}` })
       items = [created, ...items]
@@ -201,6 +210,79 @@ describe('VehiclesPage', () => {
     render(<VehiclesPage />)
     expect(await screen.findByRole('alert')).toHaveTextContent(text)
     expect(screen.getByRole('button', { name: 'Thêm xe' })).toBeDisabled()
+  })
+})
+
+describe('VehiclesPage → active vehicle', () => {
+  const A = vehicle({ id: 'a', display_name: 'Xe A' })
+  const B = vehicle({ id: 'b', display_name: 'Xe B' })
+
+  it('selects a vehicle as active only after the backend confirms', async () => {
+    const backend = fakeBackend([A, B])
+    const onActiveChange = vi.fn()
+    const user = userEvent.setup()
+    render(<VehiclesPage onActiveChange={onActiveChange} />)
+    const itemB = (await screen.findByText('Xe B')).closest('li')!
+    expect(screen.queryByTestId('active-badge')).not.toBeInTheDocument()
+
+    await user.click(within(itemB).getByRole('button', { name: 'Chọn làm xe hoạt động' }))
+
+    expect(await screen.findByRole('status')).toHaveTextContent('Đã chọn “Xe B” làm xe hoạt động.')
+    expect(backend.calls).toContainEqual({ method: 'POST', url: '/api/vehicles/b/activate', body: undefined })
+    expect(onActiveChange).toHaveBeenCalledTimes(1)
+    const refreshedB = screen.getByText('Xe B').closest('li')!
+    expect(within(refreshedB).getByTestId('active-badge')).toHaveTextContent('Đang hoạt động')
+    expect(refreshedB).toHaveAttribute('aria-current', 'true')
+    expect(screen.getAllByTestId('active-badge')).toHaveLength(1)
+  })
+
+  it('switching the active vehicle moves the badge', async () => {
+    fakeBackend([{ ...A, is_active: true }, B])
+    const user = userEvent.setup()
+    render(<VehiclesPage />)
+    const itemB = (await screen.findByText('Xe B')).closest('li')!
+    await user.click(within(itemB).getByRole('button', { name: 'Chọn làm xe hoạt động' }))
+    await waitFor(() =>
+      expect(within(screen.getByText('Xe B').closest('li')!).queryByTestId('active-badge')).toBeInTheDocument(),
+    )
+    expect(within(screen.getByText('Xe A').closest('li')!).queryByTestId('active-badge')).not.toBeInTheDocument()
+  })
+
+  it('deactivates the active vehicle', async () => {
+    const backend = fakeBackend([{ ...A, is_active: true }])
+    const user = userEvent.setup()
+    render(<VehiclesPage />)
+    await user.click(await screen.findByRole('button', { name: 'Bỏ chọn hoạt động' }))
+    expect(await screen.findByRole('status')).toHaveTextContent('Đã bỏ chọn “Xe A”')
+    expect(backend.calls.at(-2)).toEqual({ method: 'POST', url: '/api/vehicles/a/deactivate', body: undefined })
+    expect(screen.queryByTestId('active-badge')).not.toBeInTheDocument()
+  })
+
+  it('shows the error and no success when activation fails', async () => {
+    const backend = fakeBackend([A])
+    const onActiveChange = vi.fn()
+    const user = userEvent.setup()
+    render(<VehiclesPage onActiveChange={onActiveChange} />)
+    backend.failNext(jsonResponse({ detail: 'Vehicle not found' }, 404))
+    await user.click(await screen.findByRole('button', { name: 'Chọn làm xe hoạt động' }))
+    expect(await screen.findByRole('alert')).toHaveTextContent('Không tìm thấy xe')
+    expect(screen.queryByRole('status')).not.toBeInTheDocument()
+    expect(onActiveChange).not.toHaveBeenCalled()
+    expect(screen.queryByTestId('active-badge')).not.toBeInTheDocument()
+  })
+
+  it('explains that a vehicle with action history is kept, not deleted', async () => {
+    const backend = fakeBackend([A])
+    const user = userEvent.setup()
+    render(<VehiclesPage />)
+    await user.click(await screen.findByRole('button', { name: 'Xóa' }))
+    backend.failNext(jsonResponse({ detail: 'This vehicle has action history and cannot be deleted.' }, 409))
+    await user.click(screen.getByRole('button', { name: 'Xác nhận xóa' }))
+    const alert = await screen.findByRole('alert')
+    expect(alert).toHaveTextContent('đã có lịch sử hành động nên không thể xóa')
+    expect(alert).toHaveTextContent('Bỏ chọn hoạt động')
+    expect(screen.queryByRole('status')).not.toBeInTheDocument()
+    expect(screen.getByText('Xe A')).toBeInTheDocument()
   })
 })
 

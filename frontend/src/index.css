@@ -644,3 +644,31 @@ input[type='range']:focus-visible {
     grid-template-columns: 1fr;
   }
 }
+
+/* Active vehicle (Task 5) */
+.badge-active {
+  border-color: var(--ok);
+  color: var(--ok);
+}
+.vehicle-item.is-active {
+  border-color: var(--ok);
+}
+.active-vehicle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.active-name {
+  margin: 0;
+  font-size: 1.5rem;
+}
+.empty-state {
+  display: grid;
+  gap: 12px;
+  justify-items: start;
+  max-width: 640px;
+}
+.empty-state p {
+  margin: 0;
+}
