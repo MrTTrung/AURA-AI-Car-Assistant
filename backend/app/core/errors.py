@@ -39,6 +39,36 @@ class ActionNotCompletedError(Exception):
         self.payload = payload
 
 
+def sqlstate_of(exc: DBAPIError) -> str | None:
+    """SQLSTATE of the driver exception wrapped by ``exc``, or None if unknown.
+
+    Drivers expose it differently: psycopg 3 ``.sqlstate``, psycopg2 ``.pgcode``,
+    pg8000 the server ErrorResponse fields dict in ``args[0]`` (code under "C").
+    The message text is never parsed.
+    """
+    orig = exc.orig
+    candidates: list[object] = [
+        getattr(orig, "sqlstate", None),
+        getattr(orig, "pgcode", None),
+    ]
+    args = getattr(orig, "args", ())
+    if args and isinstance(args[0], dict):
+        candidates.append(args[0].get("C"))
+    for code in candidates:
+        if isinstance(code, str) and len(code) == 5 and code.isalnum():
+            return code
+    return None
+
+
+def is_integrity_violation(exc: DBAPIError) -> bool:
+    """True for SQLSTATE class 23 (integrity constraint violation: unique, foreign key,
+    check, not null, exclusion). Without a SQLSTATE, fall back to SQLAlchemy's class."""
+    code = sqlstate_of(exc)
+    if code is not None:
+        return code.startswith("23")
+    return isinstance(exc, IntegrityError)
+
+
 def _error(status_code: int, detail: str) -> JSONResponse:
     return JSONResponse(
         status_code=status_code,
@@ -74,14 +104,16 @@ def register_exception_handlers(app: FastAPI) -> None:
     async def _db_not_configured(_: Request, __: DatabaseUnavailableError) -> JSONResponse:
         return _error(status.HTTP_503_SERVICE_UNAVAILABLE, "Database unavailable")
 
-    @app.exception_handler(IntegrityError)
-    async def _integrity(_: Request, exc: IntegrityError) -> JSONResponse:
-        logger.warning("Integrity error: %s", type(exc.orig).__name__)
-        return _error(status.HTTP_409_CONFLICT, "Request conflicts with existing data")
-
-    @app.exception_handler(DBAPIError)
+    @app.exception_handler(DBAPIError)  # also catches IntegrityError (a subclass)
     async def _db_error(_: Request, exc: DBAPIError) -> JSONResponse:
-        logger.error("Database error: %s", type(exc.orig).__name__)
+        # Classified by SQLSTATE, not by the driver's Python class: pg8000 raises
+        # ProgrammingError for CHECK / foreign-key violations. Logs carry only the
+        # code and class name (no SQL, parameters or message).
+        code = sqlstate_of(exc)
+        if is_integrity_violation(exc):
+            logger.warning("Integrity error: %s sqlstate=%s", type(exc.orig).__name__, code)
+            return _error(status.HTTP_409_CONFLICT, "Request conflicts with existing data")
+        logger.error("Database error: %s sqlstate=%s", type(exc.orig).__name__, code)
         return _error(status.HTTP_503_SERVICE_UNAVAILABLE, "Database unavailable")
 
     @app.exception_handler(Exception)
