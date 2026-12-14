@@ -13,8 +13,9 @@ mọi dữ liệu xe đến từ **Vehicle Simulator** và luôn được gắn 
 | Vehicle Simulator (đỗ/chạy, mất kết nối, lỗi, reset) | ✅ Có — dữ liệu mô phỏng |
 | Cockpit Dashboard (React) hiển thị trạng thái xe mô phỏng | ✅ Có |
 | PostgreSQL + SQLAlchemy + Alembic (bảng `users`, `vehicles`) | ✅ Migration đầu tiên |
+| Vehicle Profile CRUD `/api/vehicles` (kiểm tra quyền sở hữu) | ✅ Có — backend |
 | Voice (wake word, STT, TTS), AI Brain, Navigation, Reminder | ⏳ Chưa làm |
-| Xác thực người dùng (authentication) | ⏳ Chưa quyết định |
+| Xác thực người dùng | 🟡 Development principal (chỉ môi trường dev); JWT chưa làm |
 | Xe thật / OBD-II / Android | ⛔ Ngoài phạm vi Phase A |
 
 ## Cấu trúc
@@ -87,7 +88,21 @@ Script sẽ:
 
    Rollback toàn bộ (chỉ trên DB phát triển): `.\.venv\Scripts\python.exe -m alembic downgrade base`
 
-Nếu chưa cấu hình DB, để trống `AURA_DATABASE_URL=`; health check sẽ báo `not_configured`.
+Nếu chưa cấu hình DB, để trống `AURA_DATABASE_URL=`; health check sẽ báo `not_configured`
+và các API cần DB (như `/api/vehicles`) trả `503`.
+
+## Development principal (đăng nhập tạm cho môi trường dev)
+
+API `/api/vehicles` yêu cầu danh tính người dùng. Khi chưa có đăng nhập thật, thêm vào `backend\.env`:
+
+```ini
+AURA_ENV=development
+AURA_DEV_PRINCIPAL_ENABLED=true
+```
+
+Backend sẽ coi mọi request là của một người dùng dev cố định (tự tạo trong DB ở lần dùng đầu).
+**Chỉ được bật khi `AURA_ENV=development`** — nếu bật ở môi trường khác, backend từ chối khởi động.
+Nếu không bật, `/api/vehicles` trả `401`.
 
 ## Chạy dự án
 
@@ -138,6 +153,6 @@ cd backend; .\.venv\Scripts\python.exe -m pytest tests\test_migrations.py -rs
 
 ## Giới hạn đã biết
 
-- Chưa có authentication: các endpoint `/api/simulator/*` chỉ dành cho môi trường dev/demo và không chứa dữ liệu cá nhân.
+- Chưa có authentication thật (JWT). `/api/simulator/*` không yêu cầu đăng nhập (dev/demo, không chứa dữ liệu cá nhân).
 - Dashboard cập nhật bằng polling 1 giây; WebSocket sẽ dùng khi chốt hợp đồng realtime.
-- Bảng `users`/`vehicles` đã có nhưng chưa có API CRUD.
+- Vehicle CRUD chưa có giao diện frontend; chưa có chọn xe active, kết nối adapter, lịch sử hành động.
