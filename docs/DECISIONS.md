@@ -1,0 +1,74 @@
+# AURA — Decision log
+
+Status meanings:
+
+- **APPROVED**: the project owner explicitly stated or confirmed it (source given).
+- **PROPOSED**: chosen by Claude Code while implementing, within the owner's instructions, but
+  never explicitly confirmed by the owner. It is implemented and can be changed if the owner disagrees.
+- **PENDING**: an open decision. Nothing that depends on it should be built until it is decided.
+
+A decision moves to APPROVED only when the owner confirms it. Do not edit an APPROVED entry
+without a new owner decision; record the new decision and mark the old one *superseded*.
+
+Created 2026-12-14 (Task 8), from the task instructions and answers in the Task 1–7 conversations.
+
+## APPROVED
+
+| ID | Date | Decision | Source | Consequences |
+|---|---|---|---|---|
+| A-01 | 2026-12-14 | Build the MVP per `CLAUDE.md`: Phase A (virtual car) only. Backend Python + FastAPI, frontend React + TypeScript, PostgreSQL + SQLAlchemy + Alembic, modular monolith. | Task 1 ("Start building the real MVP"), CLAUDE.md §9 | Phase B (real vehicle, OBD-II, Android) is out of scope. |
+| A-02 | 2026-12-14 | No paid services, no API keys or accounts are created by Claude. LLM, STT, TTS and Maps need an owner decision on provider, cost and privacy first. | Tasks 1–8 | Voice, AI Brain and Navigation are not started (see P-01…P-06). |
+| A-03 | 2026-12-14 | Never control a real vehicle. All vehicle data and control are SIMULATOR only and labelled as such. | Tasks 1, 4 | Only the `SIMULATOR` adapter is accepted in Phase A. |
+| A-04 | 2026-12-14 | Ownership is taken from the server-side principal; `user_id`/`owner_id` from the client are never trusted. Other users' resources answer 404. | Task 2 | Every query is scoped to the principal. |
+| A-05 | 2026-12-14 | A *development principal* may be used only when `AURA_ENV=development`; the app refuses to start with it in any other environment. | Task 2 | Real authentication is still open (P-07). |
+| A-06 | 2026-12-14 | Migration 0002 `vehicle_action_history`; simulated climate/media control only through the backend SafetyPolicy (allowlist; temperature 16–30 °C; volume 0–100; reject — never clamp — invalid, NaN/Infinity or wrong-typed values; brake/throttle/steering/engine/safety always rejected). Records go `PENDING → SUCCESS / FAILED / REJECTED`. | Task 4 | |
+| A-07 | 2026-12-14 | Action history is kept. A vehicle with any action history is never physically deleted: `DELETE` answers 409 and the user deactivates it instead. No migration for this. **Supersedes** the Task 4 behaviour (history deleted with the vehicle), which the owner rejected. | Task 5 ("không đồng ý xóa lịch sử") | "Deactivate" only clears the active flag; a separate archived state would need a migration (P-12). |
+| A-08 | 2026-12-14 | At most one active vehicle per user; the backend is the source of truth; switching is transactional and safe under concurrent requests. Dashboard shows only the active vehicle, with an empty state and no demo data when none is selected. | Task 5 | |
+| A-09 | 2026-12-14 | Migration 0003 `reminders`. | Task 6 | |
+| A-10 | 2026-12-14 | Reminder types: `GENERAL`, `MAINTENANCE`, `FUEL_CHARGE`, `APPOINTMENT`, `DOCUMENT`. | Task 6 (answer to question) | Adding a value needs a migration; renaming/removing needs a data migration. |
+| A-11 | 2026-12-14 | Deleting a vehicle keeps its reminders and unlinks them (`vehicle_id = NULL`). | Task 6 (answer to question) | |
+| A-12 | 2026-12-14 | `DELETE /api/reminders/{id}` is a confirmed hard delete; `CANCELLED` keeps a reminder. No soft delete. | Task 6 (answer to question) | |
+| A-13 | 2026-12-14 | `remind_at` must be sent with a UTC offset; naive times are rejected. Stored in UTC. | Task 6 (answer to question) | Frontend sends Vietnam time as `+07:00`. |
+| A-14 | 2026-12-14 | Reminders are in-app only in the MVP: no SMS, e-mail or push notifications. | Task 6 | No "due now" alerting exists (P-10). |
+| A-15 | 2026-12-14 | Dashboard card "Nhắc nhở sắp tới": next 5 PENDING reminders, labelled Quá hạn / Hôm nay / Sắp đến hạn, "Xem tất cả" and open-to-edit. | Task 7 | |
+| A-16 | 2026-12-14 | Do not enable SQLite foreign keys globally (Task 8). Relationships that matter are handled explicitly in the services. | Task 8 | See P-11. |
+| A-17 | 2026-12-14 | Git: feature branches stacked from `develop`; no push, no merge, no destructive commands without explicit permission. | Tasks 1–8, CLAUDE.md §14 | All work is still on local feature branches (no remote configured). |
+
+## PROPOSED (implemented, not explicitly confirmed)
+
+| ID | Decision | Why | Where |
+|---|---|---|---|
+| R-01 | Vite as the frontend build tool; Vitest + Testing Library; oxlint. | Standard React + TS tooling; fast on Windows. | `frontend/` |
+| R-02 | `pg8000` (pure Python) as PostgreSQL driver and SQLAlchemy installed without C extensions. | Windows App Control blocks the native `psycopg-binary` and SQLAlchemy Cython DLLs on this machine. | `backend/requirements.txt`, `scripts/setup.ps1` |
+| R-03 | Enums stored as `VARCHAR(20)` + `CHECK` instead of native PostgreSQL enums. | Easier to extend with a migration. | all models |
+| R-04 | One in-memory simulator per vehicle; simulator state resets when the backend restarts (history stays in the DB). | Phase A simulator; no persistence decision. | `adapters/vehicle/registry.py` |
+| R-05 | A PENDING action older than 30 s is reconciled to `FAILED` (`STALE_PENDING`). | Never report success that was not verified. | `action_service.py` |
+| R-06 | Reminder validation limits: title ≤ 200, description ≤ 2000, `remind_at` not in the past (60 s tolerance) and ≤ 10 years ahead; "upcoming" = next 24 h. | Reasonable defaults. | `reminder_service.py` |
+| R-07 | Reminder status transitions: complete via `/complete` (idempotent); PATCH may set `PENDING` (reopen) or `CANCELLED`; completing a cancelled reminder → 409. | Single path that sets `completed_at`. | `reminder_service.py` |
+| R-08 | Polling instead of WebSocket: status 1 s, active vehicle 5 s, history 5 s, reminders card 30 s. | Realtime contract not decided (P-05). | frontend |
+| R-09 | Sidebar item "Cá nhân" renamed "Nhắc nhở" (only reminders exist so far). | Clarity. | `Sidebar.tsx` |
+| R-10 | Display timezone fixed to `Asia/Ho_Chi_Minh` (+07:00). | CLAUDE.md default; no per-user setting yet. | `utils/datetime.ts` |
+| R-11 | Browser acceptance uses `playwright-core` outside the repo with the installed Microsoft Edge (no project dependency, no browser download). | Playwright is in the BA stack but adding it to the project was not decided. | Task 8 report |
+| R-12 | Free-text fields (vehicle name/make/model, reminder title/description) reject C0 control characters and DEL (tab, LF, CR allowed). | PostgreSQL cannot store NUL; invalid input must be 422, not a database error (Task 8 fix). | `app/core/text.py` |
+| R-13 | On screens ≤ 760 px the sidebar becomes a sticky top navigation bar (logo mark + available screens; "Sắp có" items hidden). | It was hidden with no replacement (Task 8 fix). | `index.css` |
+
+## PENDING (owner decision needed)
+
+| ID | Topic | Notes |
+|---|---|---|
+| P-01 | LLM provider / model, cost, fallback | Blocks AI Brain (intent, tool calling). |
+| P-02 | STT: Faster-Whisper local vs cloud/hybrid | Hardware and latency. |
+| P-03 | TTS: Piper vs cloud | Vietnamese/English quality, licence. |
+| P-04 | Wake word engine and phrase | openWakeWord compatibility on Windows/Android. |
+| P-05 | Realtime protocol (WebSocket contract, audio codec, chunking) | Currently polling (R-08). |
+| P-06 | Maps provider and APIs (Google Maps Platform: billing, quota, key restrictions) | Blocks Navigation. |
+| P-07 | Authentication (login method, tokens/sessions, OAuth) | Only the development principal exists (A-05). |
+| P-08 | Calendar: internal vs Google Calendar | Not started. |
+| P-09 | Database: retention for action history and reminders, soft delete, multi-user scope | Not decided; nothing is purged today. |
+| P-10 | In-app "due now" alert for reminders | Out of scope per A-14 until decided. |
+| P-11 | SQLite foreign keys in the app engine (dev only) | Not enabled (A-16); PostgreSQL enforces FKs. |
+| P-12 | Archived/retired vehicle state (hide from list) | Needs a migration. |
+| P-13 | Deployment (local Docker vs cloud) and production environment | Not started. |
+| P-14 | Android app, real-vehicle adapters (OBD-II/OEM) | Phase B. |
+| P-15 | Adding Playwright as a project dev dependency and to `scripts/test.ps1` | See R-11. |
+| P-16 | Merge strategy for the stacked feature branches into `develop` | No merge until the owner asks. |

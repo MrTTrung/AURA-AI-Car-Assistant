@@ -1,4 +1,4 @@
-# AURA database (draft — revision 0002)
+# AURA database (draft — revision 0003)
 
 PostgreSQL via SQLAlchemy 2 (pg8000 driver) and Alembic. Schema is a minimal foundation;
 the remaining BA tables are added with their modules. Final schema, retention and
