@@ -1,7 +1,8 @@
 """Migration tests.
 
 - SQLite: upgrade -> no drift vs models -> constraint checks ->
-  downgrade 0002->0001 (Task 1-3 data kept) -> upgrade again -> downgrade base.
+  downgrade 0003->0002 and 0002->0001 (earlier data kept) -> upgrade again ->
+  downgrade base.
 - PostgreSQL offline SQL generation (no connection needed).
 - Real PostgreSQL round-trip only if AURA_TEST_DATABASE_URL is set
   (must point to a disposable database: it is upgraded then downgraded).
@@ -141,6 +142,62 @@ def _assert_round_trip(url: str) -> None:
         assert indexes["ix_vehicle_action_history_vehicle_created"] == ["vehicle_id", "created_at"]
         assert indexes["ix_vehicle_action_history_user_created"] == ["user_id", "created_at"]
         assert indexes["ix_vehicle_action_history_pending"] == ["created_at"]
+
+        # ---- 0003: reminders ------------------------------------------------
+        def add_reminder(**overrides: object) -> uuid.UUID:
+            rid = uuid.uuid4()
+            params = {
+                "id": dbid(rid),
+                "owner": dbid(owner),
+                "vehicle": None,
+                "type": "MAINTENANCE",
+                "status": "PENDING",
+                "at": datetime(2027, 1, 1, 1, 0, tzinfo=UTC),
+                "done": None,
+            } | overrides
+            with engine.begin() as conn:
+                conn.execute(
+                    text(
+                        "INSERT INTO reminders (id, owner_id, vehicle_id, title, reminder_type, "
+                        "remind_at, status, completed_at) VALUES (:id, :owner, :vehicle, "
+                        "'Thay dầu', :type, :at, :status, :done)"
+                    ),
+                    params,
+                )
+            return rid
+
+        spare = add_vehicle()  # vehicle without history: may be deleted
+        linked = add_reminder(vehicle=dbid(spare))
+        add_reminder(status="COMPLETED", done=datetime.now(UTC))
+        with pytest.raises(IntegrityError):
+            add_reminder(status="COMPLETED")  # COMPLETED needs completed_at
+        with pytest.raises(IntegrityError):
+            add_reminder(status="PENDING", done=datetime.now(UTC))
+        with pytest.raises(IntegrityError):
+            add_reminder(status="DONE")  # status check
+        with pytest.raises(IntegrityError):
+            add_reminder(type="BIRTHDAY")  # type check
+        with pytest.raises(IntegrityError):
+            add_reminder(owner=dbid(uuid.uuid4()))  # FK users
+        with pytest.raises(IntegrityError):
+            add_reminder(vehicle=dbid(uuid.uuid4()))  # FK vehicles
+        with engine.begin() as conn:
+            # SET NULL: deleting the vehicle keeps the reminder, unlinked.
+            conn.execute(text("DELETE FROM vehicles WHERE id = :id"), {"id": dbid(spare)})
+            row = conn.execute(
+                text("SELECT vehicle_id FROM reminders WHERE id = :id"), {"id": dbid(linked)}
+            ).one()
+            assert row[0] is None
+
+        insp = inspect(engine)
+        fks = {
+            (fk["referred_table"], fk["options"].get("ondelete"))
+            for fk in insp.get_foreign_keys("reminders")
+        }
+        assert fks == {("vehicles", "SET NULL"), ("users", "RESTRICT")}
+        indexes = {i["name"]: i["column_names"] for i in insp.get_indexes("reminders")}
+        assert indexes["ix_reminders_owner_status_remind_at"] == ["owner_id", "status", "remind_at"]
+        assert indexes["ix_reminders_vehicle_id"] == ["vehicle_id"]
     finally:
         engine.dispose()
 
@@ -162,6 +219,14 @@ def _assert_round_trip(url: str) -> None:
         finally:
             eng.dispose()
 
+    # 0003 -> 0002: only reminders go away; earlier data is untouched.
+    command.downgrade(cfg, "0002")
+    assert "reminders" not in tables()
+    assert "vehicle_action_history" in tables()
+    assert counts() == (1, 2)
+    command.upgrade(cfg, "head")
+    assert "reminders" in tables()
+
     # 0002 -> 0001: only the new table goes away; Task 1-3 data is untouched.
     command.downgrade(cfg, "0001")
     assert "vehicle_action_history" not in tables()
@@ -175,7 +240,8 @@ def _assert_round_trip(url: str) -> None:
     engine = create_engine(url)
     try:
         assert not (
-            {"users", "vehicles", "vehicle_action_history"} & set(inspect(engine).get_table_names())
+            {"users", "vehicles", "vehicle_action_history", "reminders"}
+            & set(inspect(engine).get_table_names())
         )
     finally:
         engine.dispose()
@@ -217,6 +283,12 @@ def test_postgresql_offline_sql() -> None:
         "WHERE status = 'PENDING'" in sql
     )
     assert "UPDATE alembic_version SET version_num='0002'" in sql
+    # 0003
+    assert "CREATE TABLE reminders" in sql
+    assert "remind_at TIMESTAMP WITH TIME ZONE NOT NULL" in sql
+    assert "CONSTRAINT ck_reminders_completed_at_iff_completed" in sql
+    assert "ON DELETE SET NULL" in sql
+    assert "UPDATE alembic_version SET version_num='0003'" in sql
 
 
 @pytest.mark.skipif(

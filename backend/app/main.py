@@ -14,6 +14,7 @@ from app.core.correlation import CORRELATION_HEADER, CorrelationIdMiddleware
 from app.core.errors import register_exception_handlers
 from app.core.logging import configure_logging
 from app.database.session import build_engine, make_session_factory
+from app.modules.personal.reminder_router import router as reminders_router
 from app.modules.vehicle.action_router import router as vehicle_control_router
 from app.modules.vehicle.profile_router import router as vehicles_router
 from app.modules.vehicle.router import router as simulator_router
@@ -55,6 +56,7 @@ def create_app(settings: Settings | None = None, engine: Engine | None = None) -
     app.include_router(simulator_router)
     app.include_router(vehicles_router)
     app.include_router(vehicle_control_router)
+    app.include_router(reminders_router)
     return app
 
 

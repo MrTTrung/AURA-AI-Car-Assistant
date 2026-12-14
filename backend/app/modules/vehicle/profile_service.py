@@ -10,7 +10,7 @@ from sqlalchemy.orm import Session
 from app.adapters.vehicle.registry import SimulatorRegistry
 from app.core.auth import Principal
 from app.core.errors import ConflictError, DomainValidationError, NotFoundError
-from app.models import FuelType, Vehicle, VehicleActionHistory
+from app.models import FuelType, Reminder, Vehicle, VehicleActionHistory
 from app.modules.vehicle import repository
 from app.modules.vehicle.profile_schemas import VehicleCreate, VehicleUpdate
 
@@ -91,7 +91,8 @@ def delete_vehicle(
 
     Action history (SUCCESS / FAILED / REJECTED / PENDING) is never deleted or
     modified by this operation; a vehicle with history answers 409 and should be
-    deactivated instead. (The FK is RESTRICT as a database-level safety net.)
+    deactivated instead (the history FK is RESTRICT as a database-level safety net).
+    Reminders linked to a deleted vehicle are kept, unlinked.
     """
     vehicle = _get_or_404(session, principal, vehicle_id)
     has_history = session.scalar(
@@ -99,6 +100,15 @@ def delete_vehicle(
     )
     if has_history:
         raise ConflictError(HAS_HISTORY_MESSAGE)
+    # Reminders belong to the user: keep them, unlinked (owner decision, Task 6).
+    # Done explicitly in the same transaction rather than relying on the FK's
+    # ON DELETE SET NULL, which SQLite only applies when foreign keys are enabled.
+    session.execute(
+        update(Reminder)
+        .where(Reminder.vehicle_id == vehicle.id)
+        .values(vehicle_id=None)
+        .execution_options(synchronize_session=False)
+    )
     session.delete(vehicle)
     session.commit()
     registry.remove(vehicle_id)

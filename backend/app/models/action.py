@@ -36,8 +36,8 @@ class VehicleActionHistory(Base):
     """Audit trail of vehicle control requests.
 
     - ``parameters``/``result`` hold only sanitized, non-secret data.
-    - FKs are RESTRICT: history is never removed by an implicit cascade. Vehicle
-      deletion removes its history explicitly in the service (documented policy).
+    - FKs are RESTRICT: history is never removed by an implicit cascade, and a
+      vehicle with history is never deleted (owner decision, Task 5).
     - ``completed_at`` is NULL exactly while the status is PENDING (CHECK).
     """
 
