@@ -3,7 +3,7 @@
 import uuid
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, HTTPException, Query, Response, status
+from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response, status
 from sqlalchemy.orm import Session
 
 from app.core.auth import CurrentPrincipal
@@ -67,9 +67,15 @@ def update_vehicle(
 @router.delete(
     "/{vehicle_id}",
     status_code=status.HTTP_204_NO_CONTENT,
-    responses=_ERRORS | _NOT_FOUND | {400: {"description": "Deletion not confirmed"}},
+    responses=_ERRORS
+    | _NOT_FOUND
+    | {
+        400: {"description": "Deletion not confirmed"},
+        409: {"description": "Vehicle has actions in progress"},
+    },
 )
 def delete_vehicle(
+    request: Request,
     vehicle_id: uuid.UUID,
     principal: CurrentPrincipal,
     session: DbSession,
@@ -80,5 +86,5 @@ def delete_vehicle(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="Deletion must be confirmed with confirm=true",
         )
-    service.delete_vehicle(session, principal, vehicle_id)
+    service.delete_vehicle(session, principal, vehicle_id, request.app.state.simulators)
     return Response(status_code=status.HTTP_204_NO_CONTENT)

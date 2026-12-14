@@ -27,9 +27,9 @@ class StatusField(BaseModel):
 
 class VehicleSummary(BaseModel):
     display_name: str
-    make: str
-    model: str
-    year: int
+    make: str | None
+    model: str | None
+    year: int | None
     fuel_type: str
     adapter_type: AdapterType
     is_simulated: bool

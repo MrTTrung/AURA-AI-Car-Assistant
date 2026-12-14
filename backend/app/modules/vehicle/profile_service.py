@@ -4,11 +4,13 @@ import logging
 import uuid
 from decimal import Decimal
 
+from sqlalchemy import delete, exists, select
 from sqlalchemy.orm import Session
 
+from app.adapters.vehicle.registry import SimulatorRegistry
 from app.core.auth import Principal
-from app.core.errors import DomainValidationError, NotFoundError
-from app.models import FuelType, Vehicle
+from app.core.errors import ConflictError, DomainValidationError, NotFoundError
+from app.models import ActionStatus, FuelType, Vehicle, VehicleActionHistory
 from app.modules.vehicle import repository
 from app.modules.vehicle.profile_schemas import VehicleCreate, VehicleUpdate
 
@@ -76,10 +78,33 @@ def update_vehicle(
     return vehicle
 
 
-def delete_vehicle(session: Session, principal: Principal, vehicle_id: uuid.UUID) -> None:
+def delete_vehicle(
+    session: Session, principal: Principal, vehicle_id: uuid.UUID, registry: SimulatorRegistry
+) -> None:
+    """Delete a vehicle and, intentionally, its action history.
+
+    - Refused (409) while an action is still PENDING (CLAUDE.md §5.4).
+    - History rows are deleted explicitly in the same transaction (the FK is
+      RESTRICT, so nothing is ever removed by an implicit cascade).
+    """
+    from app.modules.vehicle.action_service import reconcile_stale_pending
+
     vehicle = _get_or_404(session, principal, vehicle_id)
-    # No dependent tables (actions, status logs) exist yet. When they are added,
-    # deletion must first check for unfinished actions (CLAUDE.md §5.4).
+    reconcile_stale_pending(session, vehicle.id)
+    in_progress = session.scalar(
+        select(
+            exists().where(
+                VehicleActionHistory.vehicle_id == vehicle.id,
+                VehicleActionHistory.status == ActionStatus.PENDING,
+            )
+        )
+    )
+    if in_progress:
+        raise ConflictError("Vehicle has actions in progress; try again when they finish")
+    removed = session.execute(
+        delete(VehicleActionHistory).where(VehicleActionHistory.vehicle_id == vehicle.id)
+    ).rowcount
     session.delete(vehicle)
     session.commit()
-    logger.info("audit vehicle.deleted vehicle_id=%s", vehicle_id)
+    registry.remove(vehicle_id)
+    logger.info("audit vehicle.deleted vehicle_id=%s history_rows=%s", vehicle_id, removed)

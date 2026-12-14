@@ -27,12 +27,37 @@ class AdapterUnavailableError(RuntimeError):
     """Raised when the adapter cannot deliver data (disconnected / faulted)."""
 
 
+class AdapterCommandError(RuntimeError):
+    """Raised when the adapter is reachable but failed to execute a command."""
+
+
+@dataclass(frozen=True)
+class ComfortState:
+    """Comfort (climate/media) state as actually reported by the adapter."""
+
+    climate_power: bool
+    climate_target_c: float
+    media_volume: int
+    media_muted: bool
+
+
+@dataclass(frozen=True)
+class ComfortChange:
+    """Absolute target values. ``None`` = leave unchanged. Relative commands
+    (e.g. volume up) are resolved to absolute values by the SafetyPolicy."""
+
+    climate_power: bool | None = None
+    climate_target_c: float | None = None
+    media_volume: int | None = None
+    media_muted: bool | None = None
+
+
 @dataclass(frozen=True)
 class VehicleInfo:
     display_name: str
-    make: str
-    model: str
-    year: int
+    make: str | None
+    model: str | None
+    year: int | None
     fuel_type: str
 
 
@@ -63,3 +88,17 @@ class VehicleAdapter(ABC):
     @abstractmethod
     def read_status(self) -> AdapterReading:
         """Return current readings or raise AdapterUnavailableError."""
+
+
+class ComfortControlAdapter(ABC):
+    """Optional capability: comfort controls. Only adapters that implement it
+    (today: the SIMULATOR) can receive climate/media commands."""
+
+    @abstractmethod
+    def read_comfort(self) -> ComfortState:
+        """Current comfort state or raise AdapterUnavailableError."""
+
+    @abstractmethod
+    def apply_comfort(self, change: ComfortChange) -> ComfortState:
+        """Apply the change and return the state read back after applying it.
+        Raises AdapterUnavailableError / AdapterCommandError on failure."""

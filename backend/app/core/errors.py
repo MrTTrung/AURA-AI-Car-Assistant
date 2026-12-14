@@ -24,6 +24,21 @@ class DomainValidationError(Exception):
     """Business-rule violation on otherwise well-formed input."""
 
 
+class ConflictError(Exception):
+    """Request conflicts with the current state (e.g. actions still in progress)."""
+
+
+class ActionNotCompletedError(Exception):
+    """A recorded vehicle action ended REJECTED or FAILED. ``payload`` is the
+    already-serialized action record (sanitized) returned to the client."""
+
+    def __init__(self, status_code: int, detail: str, payload: dict[str, object]) -> None:
+        super().__init__(detail)
+        self.status_code = status_code
+        self.detail = detail
+        self.payload = payload
+
+
 def _error(status_code: int, detail: str) -> JSONResponse:
     return JSONResponse(
         status_code=status_code,
@@ -39,6 +54,21 @@ def register_exception_handlers(app: FastAPI) -> None:
     @app.exception_handler(DomainValidationError)
     async def _domain(_: Request, exc: DomainValidationError) -> JSONResponse:
         return _error(status.HTTP_422_UNPROCESSABLE_CONTENT, str(exc))
+
+    @app.exception_handler(ConflictError)
+    async def _conflict(_: Request, exc: ConflictError) -> JSONResponse:
+        return _error(status.HTTP_409_CONFLICT, str(exc))
+
+    @app.exception_handler(ActionNotCompletedError)
+    async def _action(_: Request, exc: ActionNotCompletedError) -> JSONResponse:
+        return JSONResponse(
+            status_code=exc.status_code,
+            content={
+                "detail": exc.detail,
+                "correlation_id": get_correlation_id(),
+                "action": exc.payload,
+            },
+        )
 
     @app.exception_handler(DatabaseUnavailableError)
     async def _db_not_configured(_: Request, __: DatabaseUnavailableError) -> JSONResponse:

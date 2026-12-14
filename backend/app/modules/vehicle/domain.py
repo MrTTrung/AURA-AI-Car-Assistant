@@ -18,6 +18,7 @@ STATUS_FIELDS: Final[dict[str, str | None]] = {
     "climate_power": None,
     "climate_target_c": "°C",
     "media_volume": None,
+    "media_muted": None,
 }
 
 REASON_NOT_SUPPORTED: Final = "NOT_SUPPORTED"

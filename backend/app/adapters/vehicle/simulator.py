@@ -21,6 +21,9 @@ from app.adapters.vehicle.base import (
     AdapterReading,
     AdapterType,
     AdapterUnavailableError,
+    ComfortChange,
+    ComfortControlAdapter,
+    ComfortState,
     ConnectionState,
     VehicleAdapter,
     VehicleInfo,
@@ -60,8 +63,12 @@ SUPPORTED_FIELDS = frozenset(
         "climate_power",
         "climate_target_c",
         "media_volume",
+        "media_muted",
     }
 )
+# Fields this simulator models with a combustion-engine physics model; they are
+# NOT reported for an EV profile rather than inventing EV numbers.
+COMBUSTION_ONLY_FIELDS = frozenset({"engine_rpm", "fuel_level_pct", "engine_temp_c"})
 
 
 @dataclass(frozen=True)
@@ -76,6 +83,7 @@ class SimulatorState:
     climate_power: bool
     climate_target_c: float
     media_volume: int
+    media_muted: bool
     drive_elapsed_s: float
 
 
@@ -90,6 +98,7 @@ INITIAL_STATE = SimulatorState(
     climate_power=False,
     climate_target_c=24.0,
     media_volume=10,
+    media_muted=False,
     drive_elapsed_s=0.0,
 )
 
@@ -143,20 +152,29 @@ def _step(state: SimulatorState, dt: float) -> SimulatorState:
     return replace(state, speed_kmh=0.0, engine_rpm=0, battery_voltage_v=12.6, engine_temp_c=temp)
 
 
-class VehicleSimulator(VehicleAdapter):
+class VehicleSimulator(VehicleAdapter, ComfortControlAdapter):
     adapter_type = AdapterType.SIMULATOR
 
-    def __init__(self, clock: Clock = utc_now) -> None:
+    def __init__(
+        self,
+        clock: Clock = utc_now,
+        info: VehicleInfo = SIMULATED_VEHICLE,
+        connection: ConnectionState = ConnectionState.CONNECTED,
+    ) -> None:
         self._clock = clock
         self._lock = threading.Lock()
         self._state = INITIAL_STATE
-        self._connection = ConnectionState.CONNECTED
+        self._connection = connection
         self._last_update = clock()
+        self._info = info
 
     # --- VehicleAdapter -------------------------------------------------
     @property
     def vehicle_info(self) -> VehicleInfo:
-        return SIMULATED_VEHICLE
+        return self._info
+
+    def update_info(self, info: VehicleInfo) -> None:
+        self._info = info
 
     @property
     def connection_state(self) -> ConnectionState:
@@ -164,6 +182,8 @@ class VehicleSimulator(VehicleAdapter):
 
     @property
     def supported_fields(self) -> frozenset[str]:
+        if self._info.fuel_type == "EV":
+            return SUPPORTED_FIELDS - COMBUSTION_ONLY_FIELDS
         return SUPPORTED_FIELDS
 
     def read_status(self) -> AdapterReading:
@@ -183,10 +203,45 @@ class VehicleSimulator(VehicleAdapter):
                     "climate_power": s.climate_power,
                     "climate_target_c": s.climate_target_c,
                     "media_volume": s.media_volume,
+                    "media_muted": s.media_muted,
                 },
                 read_at=self._last_update,
                 extra={"mode": s.mode.value},
             )
+
+    # --- ComfortControlAdapter -----------------------------------------
+    def _comfort(self) -> ComfortState:
+        s = self._state
+        return ComfortState(
+            climate_power=s.climate_power,
+            climate_target_c=s.climate_target_c,
+            media_volume=s.media_volume,
+            media_muted=s.media_muted,
+        )
+
+    def _require_connected(self) -> None:
+        if self._connection is not ConnectionState.CONNECTED:
+            raise AdapterUnavailableError(f"Simulator is {self._connection.value}")
+
+    def read_comfort(self) -> ComfortState:
+        with self._lock:
+            self._advance()
+            self._require_connected()
+            return self._comfort()
+
+    def apply_comfort(self, change: ComfortChange) -> ComfortState:
+        with self._lock:
+            self._advance()
+            self._require_connected()
+            updates = {k: v for k, v in vars(change).items() if v is not None}
+            self._state = replace(self._state, **updates)
+            return self._comfort()  # read back after applying
+
+    def restore_comfort(self, previous: ComfortState) -> None:
+        """Compensation: put comfort state back (used if the result could not be
+        recorded). Works regardless of connection state - simulator only."""
+        with self._lock:
+            self._state = replace(self._state, **vars(previous))
 
     # --- Simulator controls (dev/test only) -----------------------------
     @property
