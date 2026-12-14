@@ -56,9 +56,15 @@ License plate is intentionally not stored yet (sensitive; protection approach pe
 Indexes: `(vehicle_id, created_at)`, `(user_id, created_at)`, partial `(created_at) WHERE status = 'PENDING'`
 (stuck-record detection).
 
-Deletion policy: the RESTRICT FKs mean history is never removed implicitly. Deleting a vehicle
-(confirmed by the user) deletes its history explicitly in the service, and is refused (409)
-while an action is still PENDING. Retention for history is not yet decided.
+Deletion policy (owner decision, Task 5): action history is kept. The RESTRICT FKs mean history is
+never removed implicitly, and the service never deletes it explicitly either: a vehicle with any
+history row is not physically deleted (`DELETE` ⇒ 409, "deactivate it instead"). Only vehicles
+without history can be deleted. Retention for history is not yet decided.
+
+Active vehicle: `vehicles.is_active` + partial unique index `uq_vehicles_owner_active`
+(`owner_id WHERE is_active`) ⇒ at most one active vehicle per owner (no new migration was needed).
+Activation clears the previous active vehicle in the same transaction, after locking the owner's
+`users` row so concurrent activations are serialised (PostgreSQL row lock).
 
 ## Migration policy
 - `python -m alembic upgrade head` / `python -m alembic downgrade -1` (use `python -m`: Windows App Control may block pip-generated `.exe` launchers). Never edit a migration that ran on a shared database — add a new one.

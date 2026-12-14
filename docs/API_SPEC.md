@@ -85,7 +85,10 @@ else answers **404**, exactly like a missing one (no existence leak).
 | GET | `/api/vehicles?limit=20&offset=0` | 200 `VehicleList` | 401, 422 (limit 1–100, offset ≥ 0), 503 |
 | GET | `/api/vehicles/{vehicle_id}` | 200 `VehicleRead` | 401, 404, 422 (bad UUID), 503 |
 | PATCH | `/api/vehicles/{vehicle_id}` | 200 `VehicleRead` | 401, 404, 422, 503 |
-| DELETE | `/api/vehicles/{vehicle_id}?confirm=true` | 204 | 400 (no `confirm=true`), 401, 404, 409 (actions in progress), 422, 503 |
+| DELETE | `/api/vehicles/{vehicle_id}?confirm=true` | 204 | 400 (no `confirm=true`), 401, 404, 409 (vehicle has action history), 422, 503 |
+| GET | `/api/vehicles/active` | 200 `ActiveVehicle` | 401, 503 |
+| POST | `/api/vehicles/{vehicle_id}/activate` | 200 `VehicleRead` | 401, 404, 422 (bad UUID), 503 |
+| POST | `/api/vehicles/{vehicle_id}/deactivate` | 200 `VehicleRead` | 401, 404, 422 (bad UUID), 503 |
 
 ### `VehicleCreate` (unknown fields ⇒ 422, incl. `owner_id`, `user_id`, `id`, `is_active`, `connection_status`)
 
@@ -111,8 +114,22 @@ initially `DISCONNECTED`), `is_active` (bool), `created_at`, `updated_at`. `owne
 ### `VehicleList`
 `{"items": [VehicleRead], "total": int, "limit": int, "offset": int}`, newest first.
 
-Deleting a vehicle also deletes **its action history**, explicitly and in the same
-transaction (the database FK is `RESTRICT`; nothing is removed by an implicit cascade).
+### Active vehicle
+`ActiveVehicle` = `{"vehicle": VehicleRead | null}` — the authenticated principal's active vehicle
+(`null` when none is selected). No request body and no owner/user id is accepted: the server
+derives ownership from the principal. `activate` makes the vehicle active and clears the
+principal's previous active vehicle in the **same transaction**, under a per-user row lock
+(`UPDATE users … WHERE id = principal`) so concurrent activations are serialised; the partial unique
+index `uq_vehicles_owner_active` guarantees at most one active vehicle per owner. Both calls are
+idempotent. Other users' vehicles ⇒ 404.
+
+### Deletion policy (owner decision, Task 5)
+Action history is **never** deleted together with a vehicle. A vehicle that has **any** action
+history (`PENDING`, `SUCCESS`, `FAILED`, `REJECTED`) is not physically deleted: `DELETE` answers
+**409** with `"This vehicle has action history and cannot be deleted. Deactivate it instead
+(POST /api/vehicles/{id}/deactivate)."` Only a vehicle without history can be deleted (204).
+Note: "deactivate" means "not the active vehicle"; the profile stays in the list. A separate
+archived/retired state would need a new migration (not done).
 
 ## Vehicle control (authenticated, SIMULATOR only)
 
@@ -125,6 +142,7 @@ an adapter directly. Real vehicles are never controlled.
 | GET | `/api/vehicles/{id}/status` | 200 `VehicleStatusResponse` | 401, 404, 422, 503 |
 | POST | `/api/vehicles/{id}/connect` | 200 `VehicleRead` | 401, 404, 422, 503 |
 | POST | `/api/vehicles/{id}/disconnect` | 200 `VehicleRead` | 401, 404, 422, 503 |
+| POST | `/api/vehicles/{id}/simulator/mode` | 200 `VehicleStatusResponse` — body `{"mode": "PARKED" \| "DRIVING"}` (SIMULATOR only) | 401, 404, 409 (tank empty), 422, 503 |
 | POST | `/api/vehicles/{id}/actions` | 201 `ActionRead` (`SUCCESS`) | 401, 404, 422 (body invalid, or `REJECTED`), 500/503 (`FAILED`) |
 | GET | `/api/vehicles/{id}/actions` | 200 `ActionList` | 401, 404, 422, 503 |
 | GET | `/api/vehicles/{id}/actions/{action_id}` | 200 `ActionRead` | 401, 404, 422, 503 |

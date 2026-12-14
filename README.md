@@ -123,12 +123,15 @@ Mở trình duyệt tại **http://localhost:5173**. Vite chuyển tiếp `/api/
 
 ```powershell
 Invoke-RestMethod http://127.0.0.1:8000/api/health
-Invoke-RestMethod http://127.0.0.1:8000/api/simulator/status
-Invoke-RestMethod -Method Post http://127.0.0.1:8000/api/simulator/mode -ContentType application/json -Body '{"mode":"DRIVING"}'
+Invoke-RestMethod http://127.0.0.1:8000/api/vehicles/active
 ```
 
-Trên Dashboard, dùng khung **Điều khiển Simulator** để: bắt đầu chạy/dừng xe, ngắt/kết nối lại adapter,
-giả lập lỗi, đặt lại trạng thái ban đầu. Khi mất kết nối hoặc lỗi, mọi số liệu hiển thị `—` kèm lý do.
+Dashboard hiển thị **xe đang hoạt động** (do backend quyết định). Lần đầu: vào màn hình **Xe** →
+**Thêm xe** → **Chọn làm xe hoạt động**. Chưa chọn xe thì Dashboard hiện hướng dẫn, không hiện số liệu mẫu.
+Trên Dashboard, khung **Điều khiển Simulator** cho phép kết nối/ngắt kết nối và bắt đầu chạy/dừng
+xe mô phỏng. Khi mất kết nối hoặc lỗi, mọi số liệu hiển thị `—` kèm lý do.
+
+Xe đã có lịch sử hành động **không thể xóa** (lịch sử được giữ lại); dùng **Bỏ chọn hoạt động** để ngừng dùng xe.
 
 ## Kiểm thử
 
@@ -156,6 +159,7 @@ cd backend; .\.venv\Scripts\python.exe -m pytest tests\test_migrations.py -rs
 
 - Chưa có authentication thật (JWT). `/api/simulator/*` không yêu cầu đăng nhập (dev/demo, không chứa dữ liệu cá nhân).
 - Dashboard cập nhật bằng polling 1 giây; WebSocket sẽ dùng khi chốt hợp đồng realtime.
-- Chưa có chọn xe active. Dashboard vẫn hiển thị xe mô phỏng mặc định (`/api/simulator`); điều khiển theo từng xe nằm ở màn hình **Xe → Điều khiển**.
+- "Bỏ chọn hoạt động" chỉ bỏ trạng thái active; hồ sơ xe vẫn nằm trong danh sách. Trạng thái lưu trữ/ẩn xe cần migration mới (chưa làm).
+- `/api/simulator/*` (simulator demo dùng chung) vẫn còn ở backend nhưng giao diện không dùng nữa.
 - Simulator của từng xe lưu trong bộ nhớ: khởi động lại backend thì trạng thái điều hòa/âm lượng về mặc định (lịch sử vẫn còn trong DB).
 - Xóa xe sẽ xóa luôn lịch sử hành động của xe đó (có chủ đích); chính sách lưu trữ (retention) chưa quyết định.
