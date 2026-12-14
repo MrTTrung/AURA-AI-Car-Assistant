@@ -1,35 +1,56 @@
 """FastAPI application factory for AURA."""
 
+import logging
+
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from sqlalchemy import Engine
 
 from app.adapters.vehicle.simulator import VehicleSimulator
 from app.api.health import router as health_router
 from app.core.config import APP_NAME, APP_VERSION, Settings, get_settings
 from app.core.correlation import CORRELATION_HEADER, CorrelationIdMiddleware
+from app.core.errors import register_exception_handlers
 from app.core.logging import configure_logging
+from app.database.session import build_engine, make_session_factory
+from app.modules.vehicle.profile_router import router as vehicles_router
 from app.modules.vehicle.router import router as simulator_router
 
+logger = logging.getLogger(__name__)
 
-def create_app(settings: Settings | None = None) -> FastAPI:
+
+def create_app(settings: Settings | None = None, engine: Engine | None = None) -> FastAPI:
+    """Build the app. ``engine`` may be injected (tests); otherwise it is built
+    from ``settings.database_url`` when configured."""
     settings = settings or get_settings()
     configure_logging(settings.log_level)
 
+    if engine is None and settings.database_configured:
+        engine = build_engine(settings.database_url)  # type: ignore[arg-type]
+
     app = FastAPI(title=APP_NAME, version=APP_VERSION)
+    app.state.settings = settings
+    app.state.engine = engine
+    app.state.session_factory = make_session_factory(engine)
     app.state.simulator = VehicleSimulator()
+
+    if settings.dev_principal_enabled:
+        logger.warning("DEVELOPMENT PRINCIPAL ENABLED - every request acts as the dev user")
 
     app.add_middleware(
         CORSMiddleware,
         allow_origins=settings.cors_origin_list,
         allow_credentials=False,
         allow_methods=["GET", "POST", "PATCH", "DELETE"],
-        allow_headers=["Content-Type", CORRELATION_HEADER],
+        allow_headers=["Content-Type", "Authorization", CORRELATION_HEADER],
         expose_headers=[CORRELATION_HEADER],
     )
     app.add_middleware(CorrelationIdMiddleware)
+    register_exception_handlers(app)
 
     app.include_router(health_router)
     app.include_router(simulator_router)
+    app.include_router(vehicles_router)
     return app
 
 

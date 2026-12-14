@@ -1,22 +1,25 @@
 """Database engine/session management.
 
-The engine is created lazily so the API can start (and report a clear health
-status) even when PostgreSQL is not configured or not reachable.
+Each FastAPI app owns its engine (``app.state.engine``), created in
+``create_app``. Creating an engine does not connect, so the API still starts
+(and reports a clear health status) when PostgreSQL is unreachable.
 """
 
 import logging
 from collections.abc import Iterator
-from functools import lru_cache
 from typing import Literal
 
+from fastapi import Request
 from sqlalchemy import Engine, create_engine, text
 from sqlalchemy.orm import Session, sessionmaker
-
-from app.core.config import get_settings
 
 logger = logging.getLogger(__name__)
 
 DbStatus = Literal["ok", "unavailable", "not_configured"]
+
+
+class DatabaseUnavailableError(RuntimeError):
+    """The database is not configured for this app instance."""
 
 
 def build_engine(url: str) -> Engine:
@@ -26,21 +29,23 @@ def build_engine(url: str) -> Engine:
     return create_engine(url, pool_pre_ping=True, connect_args=connect_args)
 
 
-@lru_cache
-def get_engine() -> Engine | None:
-    settings = get_settings()
-    if not settings.database_configured:
-        return None
-    return build_engine(settings.database_url)  # type: ignore[arg-type]
-
-
-def get_session() -> Iterator[Session]:
-    engine = get_engine()
+def make_session_factory(engine: Engine | None) -> sessionmaker[Session] | None:
     if engine is None:
-        raise RuntimeError("Database is not configured (AURA_DATABASE_URL is empty).")
-    factory = sessionmaker(bind=engine, expire_on_commit=False)
+        return None
+    return sessionmaker(bind=engine, expire_on_commit=False)
+
+
+def get_db(request: Request) -> Iterator[Session]:
+    """FastAPI dependency: one session per request, rolled back on error."""
+    factory: sessionmaker[Session] | None = request.app.state.session_factory
+    if factory is None:
+        raise DatabaseUnavailableError("database not configured")
     with factory() as session:
-        yield session
+        try:
+            yield session
+        except Exception:
+            session.rollback()
+            raise
 
 
 def check_database(engine: Engine | None) -> DbStatus:
