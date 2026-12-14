@@ -1,7 +1,7 @@
 import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { jsonResponse } from '../../test/fixtures'
+import { jsonResponse, makeStatus } from '../../test/fixtures'
 import type { VehicleProfile } from '../../types/profile'
 import { VehiclesPage } from './VehiclesPage'
 
@@ -201,5 +201,26 @@ describe('VehiclesPage', () => {
     render(<VehiclesPage />)
     expect(await screen.findByRole('alert')).toHaveTextContent(text)
     expect(screen.getByRole('button', { name: 'Thêm xe' })).toBeDisabled()
+  })
+})
+
+describe('VehiclesPage → control panel', () => {
+  it('opens the simulated control panel for a vehicle', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (input: RequestInfo | URL) => {
+        const url = String(input)
+        if (url.endsWith('/status')) return jsonResponse(makeStatus())
+        if (url.includes('/actions')) return jsonResponse({ items: [], total: 0, limit: 10, offset: 0 })
+        return jsonResponse({ items: [vehicle()], total: 1, limit: 100, offset: 0 })
+      }),
+    )
+    const user = userEvent.setup()
+    render(<VehiclesPage />)
+    await user.click(await screen.findByRole('button', { name: 'Điều khiển' }))
+    expect(screen.getByRole('heading', { name: /Điều khiển: Xe gia đình/ })).toBeInTheDocument()
+    expect(await screen.findByTestId('climate-power')).toHaveTextContent('Đang tắt')
+    await user.click(screen.getByRole('button', { name: 'Đóng' }))
+    expect(screen.queryByTestId('climate-power')).not.toBeInTheDocument()
   })
 })

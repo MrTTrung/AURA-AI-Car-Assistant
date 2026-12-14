@@ -1,9 +1,14 @@
 import { useCallback, useEffect, useState } from 'react'
 import { ApiError, api } from '../../services/api'
 import { FUEL_TYPES, type VehicleCreate, type VehicleProfile } from '../../types/profile'
+import { VehicleControlPanel } from './VehicleControlPanel'
 import { VehicleForm } from './VehicleForm'
 
-type Mode = { kind: 'list' } | { kind: 'create' } | { kind: 'edit'; vehicle: VehicleProfile }
+type Mode =
+  | { kind: 'list' }
+  | { kind: 'create' }
+  | { kind: 'edit'; vehicle: VehicleProfile }
+  | { kind: 'control'; vehicle: VehicleProfile }
 
 const CONNECTION_TEXT = { CONNECTED: 'Đã kết nối', DISCONNECTED: 'Chưa kết nối', ERROR: 'Lỗi' } as const
 
@@ -94,7 +99,18 @@ export function VehiclesPage() {
         </div>
       )}
 
-      {mode.kind !== 'list' && (
+      {mode.kind === 'control' && (
+        <VehicleControlPanel
+          key={mode.vehicle.id}
+          vehicle={mode.vehicle}
+          onClose={() => {
+            setMode({ kind: 'list' })
+            void load() // connection status may have changed
+          }}
+        />
+      )}
+
+      {(mode.kind === 'create' || mode.kind === 'edit') && (
         <VehicleForm
           key={mode.kind === 'edit' ? mode.vehicle.id : 'new'}
           vehicle={mode.kind === 'edit' ? mode.vehicle : undefined}
@@ -146,6 +162,9 @@ export function VehiclesPage() {
                 </div>
               ) : (
                 <div className="btn-row">
+                  <button type="button" className="btn-primary" disabled={busy || mode.kind !== 'list'} onClick={() => { setNotice(null); setMode({ kind: 'control', vehicle: v }) }}>
+                    Điều khiển
+                  </button>
                   <button type="button" disabled={busy || mode.kind !== 'list'} onClick={() => { setNotice(null); setMode({ kind: 'edit', vehicle: v }) }}>
                     Sửa
                   </button>

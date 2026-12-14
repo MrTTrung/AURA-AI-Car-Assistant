@@ -1,3 +1,4 @@
+import type { ActionList, VehicleAction } from '../types/action'
 import type { VehicleCreate, VehicleList, VehicleProfile, VehicleUpdate } from '../types/profile'
 import type { HealthResponse, SimulatorMode, VehicleStatus } from '../types/vehicle'
 
@@ -87,4 +88,18 @@ export const api = {
     }),
   deleteVehicle: (id: string) =>
     request<void>(`/api/vehicles/${encodeURIComponent(id)}?confirm=true`, { method: 'DELETE' }),
+
+  vehicleStatus: (id: string) => request<VehicleStatus>(`/api/vehicles/${encodeURIComponent(id)}/status`),
+  connectVehicle: (id: string) =>
+    request<VehicleProfile>(`/api/vehicles/${encodeURIComponent(id)}/connect`, { method: 'POST' }),
+  disconnectVehicle: (id: string) =>
+    request<VehicleProfile>(`/api/vehicles/${encodeURIComponent(id)}/disconnect`, { method: 'POST' }),
+  /** Ownership, status and adapter are decided by the server: only action + parameters are sent. */
+  performAction: (id: string, action: string, parameters: Record<string, number> = {}) =>
+    request<VehicleAction>(`/api/vehicles/${encodeURIComponent(id)}/actions`, {
+      method: 'POST',
+      body: JSON.stringify({ action, parameters }),
+    }),
+  listActions: (id: string, limit = 10) =>
+    request<ActionList>(`/api/vehicles/${encodeURIComponent(id)}/actions?limit=${limit}`),
 }

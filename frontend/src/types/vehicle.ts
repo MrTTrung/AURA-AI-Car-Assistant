@@ -28,12 +28,13 @@ export type StatusFieldKey =
   | 'climate_power'
   | 'climate_target_c'
   | 'media_volume'
+  | 'media_muted'
 
 export interface VehicleSummary {
   display_name: string
-  make: string
-  model: string
-  year: number
+  make: string | null
+  model: string | null
+  year: number | null
   fuel_type: string
   adapter_type: AdapterType
   is_simulated: boolean

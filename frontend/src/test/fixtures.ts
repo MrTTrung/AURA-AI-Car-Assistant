@@ -11,6 +11,7 @@ const UNITS: Record<StatusFieldKey, string | null> = {
   climate_power: null,
   climate_target_c: '°C',
   media_volume: null,
+  media_muted: null,
 }
 
 const VALUES: Record<StatusFieldKey, number | boolean | null> = {
@@ -24,6 +25,7 @@ const VALUES: Record<StatusFieldKey, number | boolean | null> = {
   climate_power: false,
   climate_target_c: 24,
   media_volume: 10,
+  media_muted: false,
 }
 
 export function makeStatus(connection: VehicleStatus['connection'] = 'CONNECTED'): VehicleStatus {
