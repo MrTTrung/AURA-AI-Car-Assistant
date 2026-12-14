@@ -181,6 +181,22 @@ describe('AURA Cockpit dashboard (active vehicle)', () => {
     expect(await screen.findByText(/Chưa có nhắc nhở nào/)).toBeInTheDocument()
   })
 
+  it('navigates to the assistant screen and back', async () => {
+    render(<App />)
+    const nav = screen.getByRole('navigation', { name: 'Điều hướng chính' })
+    const assistant = within(nav).getByRole('button', { name: 'Trợ lý' })
+    expect(assistant).toBeEnabled()
+    await userEvent.click(assistant)
+    expect(screen.getByRole('heading', { name: 'Trợ lý AURA' })).toBeInTheDocument()
+    expect(assistant).toHaveAttribute('aria-current', 'page')
+    expect(screen.getByTestId('brain-notice')).toBeInTheDocument()
+    // Navigation is still a "coming soon" item.
+    expect(within(nav).getByRole('button', { name: /Dẫn đường/ })).toBeDisabled()
+
+    await userEvent.click(within(nav).getByRole('button', { name: 'Bảng điều khiển' }))
+    expect(screen.queryByRole('heading', { name: 'Trợ lý AURA' })).not.toBeInTheDocument()
+  })
+
   it('dashboard follows the newly selected active vehicle', async () => {
     const other = makeProfile({ id: '22222222-2222-4222-8222-222222222222', display_name: 'Xe điện', is_active: false })
     let vehicles: VehicleProfile[] = [{ ...CAR, is_active: false }, other]

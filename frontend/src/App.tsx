@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { AssistantPage } from './components/assistant/AssistantPage'
 import { Dashboard } from './components/Dashboard'
 import { Sidebar, type View } from './components/Sidebar'
 import { TopBar } from './components/TopBar'
@@ -48,6 +49,8 @@ export default function App() {
               />
             }
           />
+        ) : view === 'assistant' ? (
+          <AssistantPage />
         ) : view === 'vehicle' ? (
           <VehiclesPage onActiveChange={() => void active.refresh()} />
         ) : (
