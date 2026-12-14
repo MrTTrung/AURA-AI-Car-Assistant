@@ -26,3 +26,8 @@ export function formatDateTime(iso: string | null | undefined): string {
   const date = d.toLocaleDateString('vi-VN', { timeZone: APP_TIMEZONE, day: '2-digit', month: '2-digit', year: 'numeric' })
   return `${time} ${date}`
 }
+
+/** Calendar day `YYYY-MM-DD` of an instant in Vietnam time (for "today" comparisons). */
+export function vnDateKey(value: string | number | Date): string {
+  return new Date(value).toLocaleDateString('en-CA', { timeZone: APP_TIMEZONE })
+}

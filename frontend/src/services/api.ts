@@ -122,6 +122,7 @@ export const api = {
     for (const [key, value] of Object.entries(filters)) if (value) params.set(key, value)
     return request<ReminderList>(`/api/reminders?${params.toString()}`)
   },
+  getReminder: (id: string) => request<Reminder>(`/api/reminders/${encodeURIComponent(id)}`),
   createReminder: (data: ReminderCreate) =>
     request<Reminder>('/api/reminders', { method: 'POST', body: JSON.stringify(data) }),
   updateReminder: (id: string, data: ReminderUpdate) =>

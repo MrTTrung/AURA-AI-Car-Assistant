@@ -34,7 +34,12 @@ function explainError(err: unknown): string {
 const typeLabel = (t: ReminderType) => REMINDER_TYPES.find((x) => x.value === t)?.label ?? t
 const statusLabel = (s: ReminderStatus) => REMINDER_STATUSES.find((x) => x.value === s)?.label ?? s
 
-export function RemindersPage() {
+interface Props {
+  /** Open this reminder in the edit form on arrival (e.g. from the dashboard card). */
+  openReminderId?: string | null
+}
+
+export function RemindersPage({ openReminderId = null }: Props = {}) {
   const [reminders, setReminders] = useState<Reminder[] | null>(null)
   const [loadError, setLoadError] = useState<string | null>(null)
   const [loadedAt, setLoadedAt] = useState(0)
@@ -62,6 +67,23 @@ export function RemindersPage() {
     // oxlint-disable-next-line react/set-state-in-effect -- state is set after the awaited request
     void load()
   }, [load])
+
+  useEffect(() => {
+    if (!openReminderId) return
+    // Fetched by id (not taken from the list) so it opens whatever the filters/page are.
+    let cancelled = false
+    api.getReminder(openReminderId).then(
+      (reminder) => {
+        if (!cancelled) setMode({ kind: 'edit', reminder })
+      },
+      (err: unknown) => {
+        if (!cancelled) setActionError(explainError(err))
+      },
+    )
+    return () => {
+      cancelled = true
+    }
+  }, [openReminderId])
 
   useEffect(() => {
     // Vehicle names for the form and list; reminders still work if this fails.

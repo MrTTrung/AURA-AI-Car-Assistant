@@ -4,6 +4,7 @@ import { describe, expect, it, vi } from 'vitest'
 import App from './App'
 import { HEALTH_OK, jsonResponse, makeProfile, makeStatus } from './test/fixtures'
 import type { VehicleProfile } from './types/profile'
+import type { Reminder } from './types/reminder'
 import type { VehicleStatus } from './types/vehicle'
 
 type Handler = (url: string, init?: RequestInit) => Response | Promise<Response> | undefined
@@ -21,6 +22,7 @@ function mockFetch(handler: Handler = () => undefined, active: VehicleProfile | 
     if (url.endsWith('/api/vehicles/active')) return jsonResponse({ vehicle: active })
     if (url.endsWith('/status')) return jsonResponse(makeStatus())
     if (url.includes('/actions')) return jsonResponse(EMPTY_LIST)
+    if (url.startsWith('/api/reminders')) return jsonResponse({ items: [], total: 0, limit: 5, offset: 0 })
     if (url.startsWith('/api/vehicles')) return jsonResponse({ items: [], total: 0, limit: 100, offset: 0 })
     return jsonResponse({ detail: 'unexpected' }, 500)
   })
@@ -108,9 +110,12 @@ describe('AURA Cockpit dashboard (active vehicle)', () => {
       throw new TypeError('Failed to fetch')
     })
     render(<App />)
-    expect(await screen.findByRole('alert')).toHaveTextContent('Không kết nối được máy chủ AURA')
+    const vehicleAlert = (await screen.findByText(/Không xác định được xe đang hoạt động/)).closest('[role="alert"]')
+    expect(vehicleAlert).toHaveTextContent('Không kết nối được máy chủ AURA')
+    expect(await screen.findByText(/Không tải được nhắc nhở/)).toBeInTheDocument()
     expect(screen.queryByTestId('speed-value')).not.toBeInTheDocument()
     expect(screen.queryByTestId('active-vehicle-name')).not.toBeInTheDocument()
+    expect(screen.queryByRole('list', { name: 'Nhắc nhở đang chờ' })).not.toBeInTheDocument()
     await waitFor(() => expect(screen.getByTestId('backend-status')).toHaveTextContent('Máy chủ ngoại tuyến'))
   })
 
@@ -202,5 +207,98 @@ describe('AURA Cockpit dashboard (active vehicle)', () => {
 
     await user.click(screen.getByRole('button', { name: 'Bảng điều khiển' }))
     expect(await screen.findByTestId('active-vehicle-name')).toHaveTextContent('Xe điện')
+  })
+})
+
+describe('Dashboard → upcoming reminders', () => {
+  const HOUR = 3600 * 1000
+  const rem = (over: Partial<Reminder>): Reminder => ({
+    id: 'r',
+    vehicle_id: null,
+    title: 'Nhắc',
+    description: null,
+    reminder_type: 'GENERAL',
+    remind_at: new Date(Date.now() + 48 * HOUR).toISOString(),
+    status: 'PENDING',
+    completed_at: null,
+    created_at: '2026-12-14T08:00:00Z',
+    updated_at: '2026-12-14T08:00:00Z',
+    is_overdue: false,
+    ...over,
+  })
+
+  /** Stateful reminders backend so changes made on the Reminders screen are visible to the card. */
+  function remindersBackend(initial: Reminder[], active: VehicleProfile | null = null) {
+    let items = [...initial]
+    return mockFetch((url, init) => {
+      if (!url.startsWith('/api/reminders')) return undefined
+      const method = init?.method ?? 'GET'
+      const id = url.match(/\/api\/reminders\/([^/?]+)/)?.[1]
+      if (method === 'GET' && id) return jsonResponse(items.find((r) => r.id === id))
+      if (method === 'GET') {
+        const status = new URL(url, 'http://x').searchParams.get('status')
+        const list = items.filter((r) => !status || r.status === status)
+        return jsonResponse({ items: list, total: list.length, limit: 100, offset: 0 })
+      }
+      if (method === 'POST' && url.endsWith('/complete'))
+        items = items.map((r) => (r.id === id ? { ...r, status: 'COMPLETED', completed_at: new Date().toISOString() } : r))
+      if (method === 'PATCH') {
+        const body = JSON.parse(String(init?.body))
+        items = items.map((r) => (r.id === id ? { ...r, ...body } : r))
+      }
+      return jsonResponse(items.find((r) => r.id === id))
+    }, active)
+  }
+
+  it('is shown even when no vehicle is active, and "Xem tất cả" opens Reminders', async () => {
+    remindersBackend([rem({ id: 'a', title: 'Đổ xăng' })])
+    render(<App />)
+    expect(await screen.findByRole('heading', { name: 'Chưa chọn xe đang hoạt động' })).toBeInTheDocument()
+    expect(await screen.findByRole('button', { name: 'Mở nhắc nhở Đổ xăng' })).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Xem tất cả' }))
+    expect(screen.getByRole('heading', { name: 'Nhắc nhở' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Nhắc nhở' })).toHaveAttribute('aria-current', 'page')
+  })
+
+  it('opening a reminder shows it in the edit form', async () => {
+    const fetchMock = remindersBackend([rem({ id: 'a', title: 'Đổ xăng' }), rem({ id: 'b', title: 'Đăng kiểm' })], CAR)
+    const user = userEvent.setup()
+    render(<App />)
+    await user.click(await screen.findByRole('button', { name: 'Mở nhắc nhở Đăng kiểm' }))
+    expect(await screen.findByRole('heading', { name: 'Sửa nhắc nhở' })).toBeInTheDocument()
+    expect(screen.getByLabelText('Tiêu đề *')).toHaveValue('Đăng kiểm')
+    expect(fetchMock.mock.calls.map(([u]) => String(u))).toContain('/api/reminders/b')
+    // Navigating away and back to Reminders does not reopen it.
+    await user.click(screen.getByRole('button', { name: 'Bảng điều khiển' }))
+    await user.click(screen.getByRole('button', { name: 'Nhắc nhở' }))
+    expect(await screen.findByText('Đổ xăng')).toBeInTheDocument()
+    expect(screen.queryByRole('heading', { name: 'Sửa nhắc nhở' })).not.toBeInTheDocument()
+  })
+
+  it('reflects reminders completed or cancelled on the Reminders screen', async () => {
+    remindersBackend([
+      rem({ id: 'a', title: 'A', remind_at: new Date(Date.now() + 1 * HOUR).toISOString() }),
+      rem({ id: 'b', title: 'B', remind_at: new Date(Date.now() + 2 * HOUR).toISOString() }),
+      rem({ id: 'c', title: 'C', remind_at: new Date(Date.now() + 3 * HOUR).toISOString() }),
+    ])
+    const user = userEvent.setup()
+    render(<App />)
+    const card = await screen.findByRole('list', { name: 'Nhắc nhở đang chờ' })
+    expect(within(card).getAllByRole('button')).toHaveLength(3)
+
+    await user.click(screen.getByRole('button', { name: 'Xem tất cả' }))
+    await user.click(within((await screen.findByText('A')).closest('li')!).getByRole('button', { name: 'Hoàn thành' }))
+    await screen.findByText('Đã hoàn thành “A”.')
+    await user.click(within(screen.getByText('B').closest('li')!).getByRole('button', { name: 'Hủy nhắc' }))
+    await screen.findByText('Đã hủy “B”.')
+
+    await user.click(screen.getByRole('button', { name: 'Bảng điều khiển' }))
+    await waitFor(() =>
+      expect(
+        within(screen.getByRole('list', { name: 'Nhắc nhở đang chờ' }))
+          .getAllByRole('button')
+          .map((b) => b.getAttribute('aria-label')),
+      ).toEqual(['Mở nhắc nhở C']),
+    )
   })
 })

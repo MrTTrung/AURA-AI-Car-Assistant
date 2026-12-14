@@ -1,4 +1,4 @@
-import { useCallback } from 'react'
+import { useCallback, type ReactNode } from 'react'
 import { usePolling } from '../hooks/usePolling'
 import { api } from '../services/api'
 import type { ActiveVehicle, VehicleProfile } from '../types/profile'
@@ -21,16 +21,19 @@ interface Props {
   activeError: string | null
   activeLoading: boolean
   onOpenVehicles: () => void
+  /** Upcoming-reminders card; shown whatever the vehicle state is. */
+  reminders?: ReactNode
 }
 
 /** Dashboard of the vehicle the backend reports as active. No demo data is ever shown in its place. */
-export function Dashboard({ active, activeError, activeLoading, onOpenVehicles }: Props) {
+export function Dashboard({ active, activeError, activeLoading, onOpenVehicles, reminders }: Props) {
   if (activeError) {
     return (
       <div className="dashboard">
         <div className="alert" role="alert">
           <strong>Không xác định được xe đang hoạt động.</strong> {activeError}. Hệ thống sẽ tự thử lại.
         </div>
+        {reminders}
       </div>
     )
   }
@@ -38,6 +41,7 @@ export function Dashboard({ active, activeError, activeLoading, onOpenVehicles }
     return (
       <div className="dashboard">
         {activeLoading && <p className="muted">Đang tải xe đang hoạt động…</p>}
+        {reminders}
       </div>
     )
   }
@@ -54,18 +58,19 @@ export function Dashboard({ active, activeError, activeLoading, onOpenVehicles }
             Đi tới màn hình Xe
           </button>
         </section>
+        {reminders}
       </div>
     )
   }
   // Keyed by id: switching vehicles remounts and never shows the previous vehicle's data.
-  return <ActiveVehicleDashboard key={active.vehicle.id} vehicle={active.vehicle} />
+  return <ActiveVehicleDashboard key={active.vehicle.id} vehicle={active.vehicle} reminders={reminders} />
 }
 
 function describe(v: VehicleProfile): string {
   return [v.make, v.model, v.year].filter((x) => x !== null && x !== '').join(' · ') || 'Chưa có thông tin hãng/dòng xe'
 }
 
-function ActiveVehicleDashboard({ vehicle }: { vehicle: VehicleProfile }) {
+function ActiveVehicleDashboard({ vehicle, reminders }: { vehicle: VehicleProfile; reminders?: ReactNode }) {
   const fetchStatus = useCallback(() => api.vehicleStatus(vehicle.id), [vehicle.id])
   const fetchHistory = useCallback(() => api.listActions(vehicle.id, HISTORY_LIMIT), [vehicle.id])
   const status = usePolling(fetchStatus, STATUS_POLL_MS)
@@ -124,6 +129,8 @@ function ActiveVehicleDashboard({ vehicle }: { vehicle: VehicleProfile }) {
           <AssistantCard />
         </div>
       )}
+
+      {reminders}
 
       <section className="card" aria-labelledby="recent-title">
         <h2 id="recent-title" className="card-title">Hành động gần đây</h2>

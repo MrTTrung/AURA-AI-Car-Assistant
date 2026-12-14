@@ -725,3 +725,83 @@ input[type='range']:focus-visible {
 .reminder-cancelled {
   color: var(--muted);
 }
+
+/* Upcoming reminders card (Task 7) */
+.upcoming {
+  grid-column: 1 / -1;
+}
+.upcoming-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.upcoming-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+.upcoming-item {
+  width: 100%;
+  display: grid;
+  grid-template-columns: auto 1fr;
+  grid-template-areas:
+    'badge title'
+    'badge meta';
+  align-items: center;
+  column-gap: 14px;
+  row-gap: 2px;
+  min-height: 56px;
+  padding: 10px 14px;
+  text-align: left;
+  font: inherit;
+  color: var(--text);
+  background: var(--panel-2);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  cursor: pointer;
+}
+.upcoming-item:hover {
+  border-color: var(--accent);
+}
+.upcoming-item:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 1px;
+}
+.upcoming-item .badge {
+  grid-area: badge;
+  justify-self: start;
+}
+.upcoming-title {
+  grid-area: title;
+  font-size: 1.05rem;
+}
+.upcoming-meta {
+  grid-area: meta;
+}
+.upcoming-item.due-overdue {
+  border-color: var(--err);
+}
+.badge-due-overdue {
+  border-color: var(--err);
+  color: var(--err);
+}
+.badge-due-today {
+  border-color: var(--warn);
+  color: var(--warn);
+}
+.badge-due-soon {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+@media (max-width: 760px) {
+  .upcoming-item {
+    grid-template-columns: 1fr;
+    grid-template-areas:
+      'badge'
+      'title'
+      'meta';
+  }
+}
