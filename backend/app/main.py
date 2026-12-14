@@ -14,6 +14,8 @@ from app.core.correlation import CORRELATION_HEADER, CorrelationIdMiddleware
 from app.core.errors import register_exception_handlers
 from app.core.logging import configure_logging
 from app.database.session import build_engine, make_session_factory
+from app.modules.assistant.router import router as assistant_router
+from app.modules.assistant.service import AssistantService
 from app.modules.personal.reminder_router import router as reminders_router
 from app.modules.vehicle.action_router import router as vehicle_control_router
 from app.modules.vehicle.profile_router import router as vehicles_router
@@ -37,6 +39,8 @@ def create_app(settings: Settings | None = None, engine: Engine | None = None) -
     app.state.session_factory = make_session_factory(engine)
     app.state.simulator = VehicleSimulator()  # demo simulator (/api/simulator)
     app.state.simulators = SimulatorRegistry()  # one simulator per vehicle profile
+    # Local AI Brain: building it validates the config only; it does not contact Ollama.
+    app.state.assistant_service = AssistantService.from_settings(settings)
 
     if settings.dev_principal_enabled:
         logger.warning("DEVELOPMENT PRINCIPAL ENABLED - every request acts as the dev user")
@@ -57,6 +61,7 @@ def create_app(settings: Settings | None = None, engine: Engine | None = None) -
     app.include_router(vehicles_router)
     app.include_router(vehicle_control_router)
     app.include_router(reminders_router)
+    app.include_router(assistant_router)
     return app
 
 
