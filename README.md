@@ -16,6 +16,7 @@ mọi dữ liệu xe đến từ **Vehicle Simulator** và luôn được gắn 
 | Vehicle Profile CRUD `/api/vehicles` (kiểm tra quyền sở hữu) + màn hình "Xe" | ✅ Có |
 | Điều khiển điều hòa/media **mô phỏng** qua SafetyPolicy + lịch sử hành động (migration 0002) | ✅ Có — chỉ SIMULATOR |
 | Nhắc nhở `/api/reminders` + màn hình "Nhắc nhở" (chỉ hiển thị trong ứng dụng) | ✅ Có |
+| Thẻ "Nhắc nhở sắp tới" trên Dashboard (5 nhắc nhở đang chờ gần nhất) | ✅ Có |
 | Voice (wake word, STT, TTS), AI Brain, Navigation | ⏳ Chưa làm |
 | Xác thực người dùng | 🟡 Development principal (chỉ môi trường dev); JWT chưa làm |
 | Xe thật / OBD-II / Android | ⛔ Ngoài phạm vi Phase A |
@@ -166,5 +167,6 @@ cd backend; .\.venv\Scripts\python.exe -m pytest tests\test_migrations.py -rs
 - Simulator của từng xe lưu trong bộ nhớ: khởi động lại backend thì trạng thái điều hòa/âm lượng về mặc định (lịch sử vẫn còn trong DB).
 - Xe đã có lịch sử hành động không xóa được (lịch sử được giữ lại); chính sách lưu trữ (retention) chưa quyết định.
 - Nhắc nhở chỉ hiển thị trong ứng dụng khi mở màn hình: chưa có SMS, email, push notification hay cảnh báo khi đến giờ.
+- Thẻ "Nhắc nhở sắp tới" tự làm mới mỗi 30 giây và mỗi lần mở Dashboard; thay đổi từ nơi khác có thể trễ tối đa 30 giây.
 - Giờ nhắc hiển thị và nhập theo giờ Việt Nam (`Asia/Ho_Chi_Minh`); chưa có cài đặt múi giờ theo người dùng.
 - SQLite (chỉ dùng cho dev/test) không bật foreign key trong app; các quan hệ quan trọng được xử lý tường minh trong service.
