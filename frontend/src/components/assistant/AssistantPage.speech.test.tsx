@@ -1,6 +1,7 @@
 import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { stubAssistant } from '../../test/assistant'
 import { FakeRecognition, fakeSpeechWindow, lastRecognition } from '../../test/fakeSpeech'
 import { AssistantPage, MIC_PRIVACY_NOTICE } from './AssistantPage'
 
@@ -122,10 +123,13 @@ describe('recognition flow', () => {
     rec.emitEnd()
     await userEvent.clear(input())
     await userEvent.type(input(), 'Bật điều hòa 22 độ')
+    const fetchSpy = stubAssistant()
     await userEvent.click(screen.getByRole('button', { name: 'Gửi' }))
-    const items = within(log()).getAllByRole('listitem')
+    const items = await within(log()).findAllByRole('listitem')
     expect(items[0]).toHaveTextContent('Bật điều hòa 22 độ')
-    expect(items[1]).toHaveTextContent('chưa hiểu được lệnh này')
+    // Only the edited text is sent, once.
+    expect(fetchSpy).toHaveBeenCalledTimes(1)
+    expect(JSON.parse(String(fetchSpy.mock.calls[0][1]?.body))).toEqual({ command: 'Bật điều hòa 22 độ' })
   })
 
   it('appends to text already typed', async () => {
@@ -198,7 +202,9 @@ describe('recognition flow', () => {
     const rec = await startListening()
     rec.emitError('network')
     rec.emitEnd()
+    stubAssistant()
     await userEvent.type(input(), 'Xin chào{Enter}')
+    await within(log()).findByText('AURA trả lời: “Xin chào”')
     expect(screen.queryByRole('alert')).not.toBeInTheDocument()
     expect(state()).toHaveTextContent('Sẵn sàng')
   })
@@ -215,16 +221,18 @@ describe('recognition flow', () => {
     rec.emitEnd() // a late browser event after unmount must not throw
   })
 
-  it('stores nothing and calls no backend', async () => {
+  it('stores nothing; recognition itself calls no backend', async () => {
     const setItem = vi.spyOn(Storage.prototype, 'setItem')
-    const fetchSpy = vi.spyOn(globalThis, 'fetch')
+    const fetchSpy = stubAssistant()
     const rec = await startListening()
     rec.emitStart()
     rec.emitResult([['tìm trạm sạc', true]])
     rec.emitEnd()
+    expect(fetchSpy).not.toHaveBeenCalled() // nothing leaves before Gửi
     await userEvent.click(screen.getByRole('button', { name: 'Gửi' }))
+    await within(log()).findByText('AURA trả lời: “tìm trạm sạc”')
     expect(setItem).not.toHaveBeenCalled()
     expect(localStorage.length + sessionStorage.length).toBe(0)
-    expect(fetchSpy).not.toHaveBeenCalled()
+    expect(fetchSpy).toHaveBeenCalledTimes(1) // only the local assistant endpoint
   })
 })

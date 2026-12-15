@@ -1007,6 +1007,56 @@ input[type='range']:focus-visible {
   color: var(--accent);
   font-weight: 700;
 }
+.ai-connection {
+  margin: 12px 0 0;
+  overflow-wrap: anywhere;
+}
+.msg .msg-meta {
+  font-size: 0.95rem;
+  color: var(--muted);
+}
+.msg-params {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  margin: 6px 0 0;
+  font-size: 0.95rem;
+}
+.msg-params div {
+  display: flex;
+  gap: 6px;
+}
+.msg-params dt {
+  color: var(--muted);
+}
+.msg-params dd {
+  margin: 0;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+.msg .msg-not-executed {
+  margin-top: 8px;
+  padding: 6px 10px;
+  border-radius: 8px;
+  border: 1px solid var(--warn);
+  font-size: 0.95rem;
+  color: #fde3b0;
+}
+.msg-thinking {
+  margin: 10px 0 0;
+  color: var(--accent);
+  font-weight: 700;
+}
+.assistant-error {
+  display: grid;
+  gap: 8px;
+  justify-items: start;
+}
+.assistant-error p {
+  margin: 0;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
 .tts-info {
   display: grid;
   gap: 8px;

@@ -1,6 +1,7 @@
-import { render, screen, within } from '@testing-library/react'
+import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { stubAssistant } from '../../test/assistant'
 import { fakeSpeechWindow, lastRecognition } from '../../test/fakeSpeech'
 import { EN_LOCAL, VI_LOCAL, VI_ONLINE, fakeSynthesisWindow } from '../../test/fakeSynthesis'
 import { AssistantPage, NO_LOCAL_VOICE_NOTICE } from './AssistantPage'
@@ -13,6 +14,7 @@ const ttsInfo = () => screen.getByTestId('tts-info')
 beforeEach(() => {
   localStorage.clear()
   sessionStorage.clear()
+  stubAssistant() // the backend answers every command (fake, see test/assistant.ts)
 })
 
 /** Page with fake speech recognition + fake synthesis exposing `voices`. */
@@ -23,8 +25,11 @@ function setup(voices = [EN_LOCAL, VI_ONLINE, VI_LOCAL]) {
   return { synth, ...view }
 }
 
+/** Send a command and wait for AURA's answer. */
 async function send(text: string) {
+  const before = document.querySelectorAll('.msg-aura').length
   await userEvent.type(input(), `${text}{Enter}`)
+  await waitFor(() => expect(document.querySelectorAll('.msg-aura')).toHaveLength(before + 1))
 }
 
 describe('voice availability', () => {
@@ -85,7 +90,7 @@ describe('reading answers', () => {
     await userEvent.click(readButtons()[0])
     expect(synth.spoken).toHaveLength(1)
     expect(synth.spoken[0].voice).toBe(VI_LOCAL)
-    expect(synth.spoken[0].text).toMatch(/^Mình đã nhận: “Bật điều hòa”/)
+    expect(synth.spoken[0].text).toBe('AURA trả lời: “Bật điều hòa”') // the backend reply, as received
     expect(screen.getByTestId('speaking-label')).toHaveTextContent('Đang chuẩn bị đọc')
 
     synth.emitStart()
@@ -199,15 +204,15 @@ describe('reading answers', () => {
     expect(state()).toHaveTextContent('Sẵn sàng')
   })
 
-  it('sends nothing anywhere and stores nothing', async () => {
-    const fetchSpy = vi.spyOn(globalThis, 'fetch')
+  it('reading sends nothing anywhere and stores nothing', async () => {
+    const fetchSpy = stubAssistant()
     const setItem = vi.spyOn(Storage.prototype, 'setItem')
     const { synth } = setup()
     await send('Một')
     await userEvent.click(readButtons()[0])
     synth.emitStart()
     synth.emitEnd()
-    expect(fetchSpy).not.toHaveBeenCalled()
+    expect(fetchSpy).toHaveBeenCalledTimes(1) // only the question itself, to the local backend
     expect(setItem).not.toHaveBeenCalled()
     expect(localStorage.length + sessionStorage.length).toBe(0)
   })

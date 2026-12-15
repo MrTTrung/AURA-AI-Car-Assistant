@@ -1,6 +1,20 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
-import { MAX_COMMAND_LENGTH, type AssistantState, type ConversationMessage } from '../../types/assistant'
-import { normalizeCommand, replyWithoutBrain } from '../../utils/assistantReply'
+import { api } from '../../services/api'
+import {
+  MAX_COMMAND_LENGTH,
+  type AiConnection,
+  type AssistantReplyInfo,
+  type AssistantState,
+  type ConversationMessage,
+} from '../../types/assistant'
+import { CONNECTION_LABELS, describeAssistantError, isAbort, type AssistantFailure } from '../../utils/assistantErrors'
+import {
+  INTENT_LABELS,
+  formatParamValue,
+  normalizeCommand,
+  paramLabel,
+  replyInfo,
+} from '../../utils/assistantReply'
 import { UNSUPPORTED_MESSAGES, recognitionErrorMessage } from '../../voice/recognition'
 import { synthesisErrorMessage } from '../../voice/synthesis'
 import { useSpeechRecognition, type RecognitionStatus } from '../../voice/useSpeechRecognition'
@@ -22,21 +36,70 @@ const STATE_FROM_RECOGNITION: Record<RecognitionStatus, AssistantState> = {
   interrupted: 'interrupted',
 }
 
+export const NOT_EXECUTED_NOTE =
+  'Chưa thực hiện: AURA chỉ nhận diện yêu cầu, không điều khiển xe, không dẫn đường và không lưu dữ liệu.'
+
 interface Props {
   /** Test seam: where the Web Speech APIs are read from (defaults to `window`). */
   speechWindow?: object
 }
 
+interface Failure extends AssistantFailure {
+  command: string
+}
+
+function ReplyDetails({ info }: { info: AssistantReplyInfo }) {
+  const recognised = info.intent !== null && info.intent !== 'GENERAL_QUESTION' && info.intent !== 'UNKNOWN'
+  const params = Object.entries(info.params)
+  const notExecuted = info.kind === 'NOT_EXECUTED' || info.kind === 'CLARIFY'
+  return (
+    <>
+      {recognised && info.intent && (
+        <p className="msg-meta" data-testid="reply-intent">
+          Yêu cầu được nhận diện: <strong>{INTENT_LABELS[info.intent]}</strong>
+        </p>
+      )}
+      {recognised && params.length > 0 && (
+        <dl className="msg-params" data-testid="reply-params">
+          {params.map(([name, value]) => (
+            <div key={name}>
+              <dt>{paramLabel(name)}:</dt>
+              <dd>{formatParamValue(value)}</dd>
+            </div>
+          ))}
+        </dl>
+      )}
+      {info.missing.length > 0 && (
+        <p className="msg-meta" data-testid="reply-missing">
+          Cần bổ sung: {info.missing.map(paramLabel).join(', ')}
+        </p>
+      )}
+      {notExecuted && (
+        <p className="msg-not-executed" data-testid="not-executed">
+          {NOT_EXECUTED_NOTE}
+        </p>
+      )}
+    </>
+  )
+}
+
 /**
  * Assistant screen (Task 10). Text input, push-to-talk Vietnamese speech recognition
- * (module 2) and on-demand reading of AURA's answers with a local Vietnamese voice
- * (module 3). Recognised text goes into the input box for review and is only sent when
+ * (module 2), on-demand reading of AURA's answers with a local Vietnamese voice
+ * (module 3) and answers from the Local AI Brain (`POST /api/assistant/command`, Ollama on
+ * this machine). Recognised text goes into the input box for review and is only sent when
  * the user presses "Gửi"; answers are only read when the user presses "Đọc câu trả lời".
- * The conversation lives only in component state: never sent to the backend nor stored.
+ * The backend never executes anything and keeps no history; the conversation lives only in
+ * component state and is never stored.
  */
 export function AssistantPage({ speechWindow }: Props) {
   const [messages, setMessages] = useState<ConversationMessage[]>([])
   const [draft, setDraft] = useState('')
+  const [pending, setPending] = useState(false)
+  const [failure, setFailure] = useState<Failure | null>(null)
+  const [connection, setConnection] = useState<AiConnection>('unknown')
+  // In-flight request: blocks a second send in the same tick and is aborted on leave/clear.
+  const inFlight = useRef<AbortController | null>(null)
   // Consent lasts while this screen is open; it is not stored anywhere.
   const [micConsent, setMicConsent] = useState(false)
   const [askingConsent, setAskingConsent] = useState(false)
@@ -68,22 +131,66 @@ export function AssistantPage({ speechWindow }: Props) {
     if (askingConsent) agreeRef.current?.focus()
   }, [askingConsent])
 
+  // Leaving the screen cancels the request; its late answer is dropped.
+  useEffect(
+    () => () => {
+      inFlight.current?.abort()
+      inFlight.current = null
+    },
+    [],
+  )
+
   const command = normalizeCommand(draft)
+
+  /** One request at a time; a failure is shown, never retried automatically. */
+  const ask = async (text: string) => {
+    if (inFlight.current) return
+    const controller = new AbortController()
+    inFlight.current = controller
+    setPending(true)
+    setFailure(null)
+    try {
+      const res = await api.assistantCommand(text, controller.signal)
+      if (controller.signal.aborted) return
+      const replyId = nextId.current++
+      setMessages((prev) => [...prev, { id: replyId, role: 'assistant', text: res.reply, info: replyInfo(res) }])
+      setConnection('ok')
+    } catch (err) {
+      if (controller.signal.aborted || isAbort(err)) return
+      const described = describeAssistantError(err)
+      setFailure({ ...described, command: text })
+      if (described.connection) setConnection(described.connection)
+    } finally {
+      if (inFlight.current === controller) {
+        inFlight.current = null
+        setPending(false)
+      }
+    }
+  }
 
   const submit = (event: FormEvent) => {
     event.preventDefault()
-    if (!command) return
+    if (!command || inFlight.current) return
     tts.stop() // a new question interrupts the answer being read
     const userId = nextId.current++
-    const replyId = nextId.current++
-    setMessages((prev) => [
-      ...prev,
-      { id: userId, role: 'user', text: command },
-      { id: replyId, role: 'assistant', text: replyWithoutBrain(command) },
-    ])
+    setMessages((prev) => [...prev, { id: userId, role: 'user', text: command }])
     setDraft('')
     setRecognised(false)
     speech.reset()
+    void ask(command)
+  }
+
+  const retry = () => {
+    if (failure) void ask(failure.command)
+  }
+
+  const clearConversation = () => {
+    tts.stop()
+    inFlight.current?.abort()
+    inFlight.current = null
+    setPending(false)
+    setFailure(null)
+    setMessages([])
   }
 
   const startListening = () => {
@@ -114,17 +221,19 @@ export function AssistantPage({ speechWindow }: Props) {
     inputRef.current?.focus()
   }
 
-  // Recognition in progress first, then reading, then any error left on screen.
+  // Recognition in progress first, then the AI request, then reading, then any error left on screen.
   const assistantState: AssistantState =
     speech.status === 'listening' || speech.status === 'processing'
       ? STATE_FROM_RECOGNITION[speech.status]
-      : tts.status === 'speaking'
-        ? 'speaking'
-        : speech.status === 'error' || speech.status === 'interrupted'
-          ? STATE_FROM_RECOGNITION[speech.status]
-          : tts.status === 'error'
-            ? 'error'
-            : 'idle'
+      : pending
+        ? 'processing'
+        : tts.status === 'speaking'
+          ? 'speaking'
+          : speech.status === 'error' || speech.status === 'interrupted'
+            ? STATE_FROM_RECOGNITION[speech.status]
+            : tts.status === 'error' || failure
+              ? 'error'
+              : 'idle'
 
   const micLabel =
     speech.status === 'starting'
@@ -145,20 +254,17 @@ export function AssistantPage({ speechWindow }: Props) {
         <button
           type="button"
           className="btn-ghost"
-          onClick={() => {
-            tts.stop()
-            setMessages([])
-          }}
-          disabled={messages.length === 0}
+          onClick={clearConversation}
+          disabled={messages.length === 0 && !failure}
         >
           Xóa hội thoại
         </button>
       </div>
 
       <p className="alert assistant-limits" data-testid="brain-notice">
-        <strong>AI Brain chưa được tích hợp.</strong> AURA chỉ ghi nhận câu bạn nhập hoặc nói, chưa
-        hiểu và chưa thực hiện lệnh nào (kể cả điều khiển xe hay tạo nhắc nhở). Hội thoại chỉ nằm
-        trên màn hình này và không được lưu.
+        <strong>AURA chỉ trả lời và tư vấn.</strong> Câu lệnh được AI cục bộ (Ollama trên máy này)
+        phân tích; AURA <strong>chưa thực hiện</strong> hành động nào: không điều khiển xe, không dẫn
+        đường, không tạo nhắc nhở. Hội thoại chỉ nằm trên màn hình này và không được lưu.
       </p>
 
       <section className="card" aria-labelledby="assistant-state-title">
@@ -166,6 +272,9 @@ export function AssistantPage({ speechWindow }: Props) {
           Trạng thái
         </h2>
         <AssistantStatus state={assistantState} />
+        <p className="ai-connection" data-testid="ai-connection" data-connection={connection}>
+          <span className="msg-author">AI cục bộ:</span> {CONNECTION_LABELS[connection]}
+        </p>
       </section>
 
       <section className="card conversation-card" aria-labelledby="conversation-title">
@@ -181,6 +290,7 @@ export function AssistantPage({ speechWindow }: Props) {
                 <li key={m.id} className={m.role === 'user' ? 'msg msg-user' : 'msg msg-aura'}>
                   <span className="msg-author">{m.role === 'user' ? 'Bạn' : 'AURA'}</span>
                   <p>{m.text}</p>
+                  {m.info && <ReplyDetails info={m.info} />}
                   {m.role === 'assistant' &&
                     (tts.activeId === m.id ? (
                       <div className="msg-actions">
@@ -208,7 +318,28 @@ export function AssistantPage({ speechWindow }: Props) {
               ))}
             </ul>
           )}
+          {pending && (
+            <p className="msg-thinking" data-testid="thinking">
+              AURA đang suy nghĩ… (AI cục bộ có thể mất vài chục giây)
+            </p>
+          )}
         </div>
+
+        {failure && (
+          <div className="alert assistant-error" role="alert" data-testid="assistant-error">
+            <p>{failure.message}</p>
+            {failure.correlationId && (
+              <p className="muted" data-testid="assistant-error-id">
+                Mã tra cứu log: {failure.correlationId}
+              </p>
+            )}
+            {failure.retry && (
+              <button type="button" className="btn-small" onClick={retry} disabled={pending}>
+                Thử lại
+              </button>
+            )}
+          </div>
+        )}
 
         {askingConsent && (
           <div className="mic-consent" role="group" aria-labelledby="mic-consent-title">
@@ -290,7 +421,7 @@ export function AssistantPage({ speechWindow }: Props) {
             aria-label="Câu lệnh cho AURA"
             autoComplete="off"
           />
-          <button type="submit" className="btn-primary" disabled={!command}>
+          <button type="submit" className="btn-primary" disabled={!command || pending} aria-busy={pending}>
             Gửi
           </button>
         </form>
