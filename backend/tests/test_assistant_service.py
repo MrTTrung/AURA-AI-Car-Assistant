@@ -448,6 +448,113 @@ def test_guard_still_runs_before_the_model_with_empty_string_output(command: str
     assert result.executed is False
 
 
+# ================================ numbers must be said by the user (Task 4.3, B-03)
+@pytest.mark.parametrize(
+    ("command", "output", "missing", "params"),
+    [
+        # 1. "Nóng quá" must not become 25 °C.
+        ("Nóng quá", j("SET_CLIMATE", {"temperature_c": 25}), ("climate_setting",), {}),
+        # 4. "Tăng âm lượng" must not invent a volume.
+        ("Tăng âm lượng", j("SET_MEDIA_VOLUME", {"volume": 50}), ("volume_setting",), {}),
+        # 5. 40 said, 30 returned: never converted into a valid value.
+        ("Đặt nhiệt độ 40 độ", j("SET_CLIMATE", {"temperature_c": 30}), ("climate_setting",),
+         {}),
+        # 6. The number of the other setting is not used.
+        ("Nhiệt độ 22 độ, âm lượng 25", j("SET_CLIMATE", {"temperature_c": 25}),
+         ("climate_setting",), {}),
+        ("Nhiệt độ 22 độ, âm lượng 50", j("SET_MEDIA_VOLUME", {"volume": 22}),
+         ("volume_setting",), {}),
+    ],
+)  # fmt: skip
+def test_invented_number_is_removed_and_the_user_is_asked(
+    command: str, output: str, missing: tuple[str, ...], params: dict[str, Any]
+) -> None:
+    fake = FakeChatClient(classification=output)
+    result = make(fake).handle(command)
+    assert result.kind is ReplyKind.CLARIFY
+    assert result.missing == missing
+    assert dict(result.params) == params
+    assert result.executed is False
+    assert len(fake.calls) == 1  # no retry, no answer call
+    for digit in ("25", "30", "50", "22"):
+        assert digit not in result.text  # the reply repeats no invented number
+
+
+@pytest.mark.parametrize(
+    ("command", "output", "params"),
+    [
+        # 2. and 3. Numbers the user said are kept.
+        ("Đặt nhiệt độ 22 độ", j("SET_CLIMATE", {"temperature_c": 22}), {"temperature_c": 22.0}),
+        ("Tăng âm lượng lên 50", j("SET_MEDIA_VOLUME", {"volume": 50}), {"volume": 50}),
+        ("Đặt nhiệt độ 22,5 độ", j("SET_CLIMATE", {"temperature_c": 22.5}),
+         {"temperature_c": 22.5}),
+        ("Nhiệt độ 22 độ, âm lượng 50", j("SET_MEDIA_VOLUME", {"volume": 50}), {"volume": 50}),
+        ("Nhiệt độ 22 độ, âm lượng 50", j("SET_CLIMATE", {"temperature_c": 22}),
+         {"temperature_c": 22.0}),
+        ("Turn the volume down by 3", j("SET_MEDIA_VOLUME", {"direction": "DOWN", "step": 3}),
+         {"direction": "DOWN", "step": 3}),
+        # An invented optional step is removed; the direction the user said is kept.
+        ("giam am luong", j("SET_MEDIA_VOLUME", {"direction": "DOWN", "step": 1}),
+         {"direction": "DOWN"}),
+        # An invented temperature is removed; the rest of the setting stays.
+        ("Bật điều hòa", j("SET_CLIMATE", {"power": True, "temperature_c": 22}),
+         {"power": True}),
+    ],
+)  # fmt: skip
+def test_numbers_said_by_user_are_kept(command: str, output: str, params: dict[str, Any]) -> None:
+    result = make(FakeChatClient(classification=output)).handle(command)
+    assert result.kind is ReplyKind.NOT_EXECUTED
+    assert dict(result.params) == params
+    assert result.missing == ()
+    assert result.executed is False
+    assert "chưa thực hiện" in result.text or "not done anything" in result.text
+
+
+@pytest.mark.parametrize(
+    ("command", "output"),
+    [
+        # Out of range, wrong type, conflict: still rejected before any grounding.
+        ("Đặt nhiệt độ 40 độ", j("SET_CLIMATE", {"temperature_c": 40})),
+        ("Âm lượng 150", j("SET_MEDIA_VOLUME", {"volume": 150})),
+        ("Đặt -5 độ", j("SET_CLIMATE", {"temperature_c": -5})),
+        ("Điều hòa 22.3 độ", j("SET_CLIMATE", {"temperature_c": 22.3})),
+        ("Âm lượng 30", j("SET_MEDIA_VOLUME", {"volume": "30"})),
+        ("Âm lượng 30", j("SET_MEDIA_VOLUME", {"volume": 30.5})),
+        ("Âm lượng 30 tăng lên", j("SET_MEDIA_VOLUME", {"volume": 30, "direction": "UP"})),
+        ("Đặt điều hòa 22 độ", j("SET_CLIMATE", {"power": False, "temperature_c": 22})),
+        ("Âm lượng 30", j("SET_MEDIA_VOLUME", {"volume": 30, "speed": 30})),
+    ],
+)
+def test_grounding_does_not_weaken_existing_checks(command: str, output: str) -> None:
+    result = make(FakeChatClient(classification=output)).handle(command)
+    assert result.kind is ReplyKind.NOT_UNDERSTOOD
+    assert dict(result.params) == {}
+    assert result.executed is False
+
+
+def test_intents_without_numbers_are_unaffected_by_grounding() -> None:
+    for command, output, _ in NOT_EXECUTED_CASES:
+        result = make(FakeChatClient(classification=output)).handle(command)
+        assert result.kind is ReplyKind.NOT_EXECUTED, command
+    # Digits in text parameters (addresses, times) are not checked as settings.
+    output = j("SAVE_FAVORITE_PLACE", {"place": "12 Nguyễn Huệ", "label": "HOME"})
+    result = make(FakeChatClient(classification=output)).handle("Lưu 12 Nguyễn Huệ là nhà")
+    assert dict(result.params) == {"place": "12 Nguyễn Huệ", "label": "HOME"}
+    output = j("CREATE_REMINDER", {"title": "thay dầu", "when": "8 giờ sáng mai"})
+    result = make(FakeChatClient(classification=output)).handle("Nhắc tôi thay dầu 8 giờ sáng mai")
+    assert result.kind is ReplyKind.NOT_EXECUTED
+    assert result.params["when"] == "8 giờ sáng mai"
+
+
+@pytest.mark.parametrize("command", ["Tăng tốc lên 120", "Phanh gấp", "Đạp ga lên 80 km/h"])
+def test_guard_runs_before_the_model_for_numeric_commands(command: str) -> None:
+    fake = FakeChatClient(classification=j("SET_MEDIA_VOLUME", {"volume": 80}))
+    result = make(fake).handle(command)
+    assert fake.calls == []
+    assert result.kind is ReplyKind.UNSUPPORTED
+    assert result.executed is False
+
+
 def test_model_missing_list_is_ignored() -> None:
     output = j("CREATE_REMINDER", {"title": "đổ xăng"}, missing=[])
     result = make(FakeChatClient(classification=output)).handle("Nhắc tôi đổ xăng")

@@ -325,11 +325,37 @@ def _validate(payload: Any) -> IntentResult:
     if intent is Intent.SET_CLIMATE and params.get("power") is False and "temperature_c" in params:
         raise _RejectedError(IntentError.CONFLICTING_PARAMETERS)
 
+    return _result(intent, params)
+
+
+def _result(intent: Intent, params: Mapping[str, Any]) -> IntentResult:
+    """Work out the missing parameters (never trusting the model's list) and the status."""
+    spec = INTENT_SPECS[intent]
     missing = sorted(spec.required - params.keys())
     if spec.one_of and not params.keys() & spec.one_of:
         missing.append(spec.one_of_name)
     status = IntentStatus.NEEDS_CLARIFICATION if missing else IntentStatus.VALID
-    return IntentResult(intent, status, MappingProxyType(params), tuple(missing))
+    return IntentResult(intent, status, MappingProxyType(dict(params)), tuple(missing))
+
+
+def numeric_params(intent: Intent) -> frozenset[str]:
+    """Names of the number-valued parameters of ``intent``."""
+    return frozenset(
+        name for name, spec in INTENT_SPECS[intent].params.items() if isinstance(spec, NumberParam)
+    )
+
+
+def without_params(result: IntentResult, names: frozenset[str]) -> IntentResult:
+    """``result`` with the given parameters removed and the missing ones worked out again.
+
+    Used when a value is not trustworthy (Task 4.3: a number the user did not say). A
+    removed required parameter becomes missing, so the user is asked; nothing is filled
+    in. An ``INVALID`` result is returned unchanged.
+    """
+    if not result.usable or not names & result.params.keys():
+        return result
+    kept = {name: value for name, value in result.params.items() if name not in names}
+    return _result(result.intent, kept)
 
 
 def parse_intent_output(raw: Any) -> IntentResult:

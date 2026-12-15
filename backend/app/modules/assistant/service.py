@@ -7,7 +7,9 @@ Flow for every command:
 2. The local model (``AURA_LLM_MODEL``, default ``qwen3:4b-instruct``) classifies the
    command into the approved JSON contract, with the 4096-token context.
 3. The backend validates that output (:mod:`app.ai.intent`) and works out the missing
-   parameters itself. ``origin`` must have been said by the user (never guessed).
+   parameters itself. ``origin`` must have been said by the user (never guessed), and
+   every number (temperature, volume, step) must be written in the command (Task 4.3);
+   a number the user did not say is removed, so the user is asked instead.
 4. Replies:
    * ``GENERAL_QUESTION``: a second local-model call writes a short answer.
    * missing required parameters: a fixed question asking for them (``CLARIFY``).
@@ -33,8 +35,15 @@ from enum import StrEnum
 from types import MappingProxyType
 from typing import Any, Literal, Protocol
 
+from app.ai.grounding import ungrounded_numbers
 from app.ai.guard import ControlCategory, GuardReason, GuardVerdict
-from app.ai.intent import INTENT_OUTPUT_SCHEMA, Intent, IntentResult, IntentStatus
+from app.ai.intent import (
+    INTENT_OUTPUT_SCHEMA,
+    Intent,
+    IntentResult,
+    IntentStatus,
+    without_params,
+)
 from app.ai.local_llm import (
     MAX_CONTEXT_TOKENS,
     ChatMessage,
@@ -392,6 +401,9 @@ class AssistantService:
         intent = result.intent
         if intent is None or not self._acceptable(intent, command):
             return AssistantReply(ReplyKind.NOT_UNDERSTOOD, _TEXT["not_understood"][lang], lang)
+        # Principle: never use a number the user did not say (B-03). It is removed, so a
+        # required setting becomes missing and the user is asked.
+        intent = without_params(intent, ungrounded_numbers(intent.params, command))
         return self._reply_for(intent, command, lang)
 
     @staticmethod

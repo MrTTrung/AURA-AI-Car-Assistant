@@ -207,7 +207,7 @@ Toàn bộ: 0 lỗi console; mọi request tới `127.0.0.1`; storage = 0; trạ
 |---|---|---|---|
 | B-01 | Cao | Model xuất `""` cho tham số không có (18/169 câu) → backend từ chối → “Mình chưa hiểu” thay vì hỏi lại/thực hiện. Nguyên nhân chính của FAIL “hỏi lại khi thiếu tham số” | (a) coi `""` là “không có” khi parse, hoặc (b) thêm `minLength: 1` vào JSON schema gửi Ollama. Đổi hợp đồng validation → **cần chủ dự án duyệt**. **Đã sửa ở Task 4.2g bằng (a); (b) đã đo và bị loại — xem §10** |
 | B-02 | Cao | Hỏi lại khi thiếu tham số: 0/13. Ngoài B-01, model tự điền (SP10, SN07, CL05, MV08) | Sau B-01: thêm ví dụ vào prompt, đo lại |
-| B-03 | Cao | Giá trị bịa lọt qua validation (CL05 25 °C, MV02 `step=1`, MV08 `muted=false`, RM12 đổi tiêu đề) | Kiểm tra “grounding” phía backend cho số (giống `origin`): số phải xuất hiện trong câu → cần duyệt vì đổi quy tắc |
+| B-03 | Cao | Giá trị bịa lọt qua validation (CL05 25 °C, MV02 `step=1`, MV08 `muted=false`, RM12 đổi tiêu đề) | Kiểm tra “grounding” phía backend cho số (giống `origin`): số phải xuất hiện trong câu → cần duyệt vì đổi quy tắc. **Phần số đã sửa ở Task 4.3 (§11)**; `muted`/`power` (boolean) và văn bản (RM12) chưa xử lý |
 | B-04 | Trung bình | Model thêm `power:false` khi chỉ đặt nhiệt độ (CL03, CL06) → lệnh hợp lệ bị từ chối | Prompt/ví dụ; hoặc quy tắc xử lý mâu thuẫn — cần duyệt |
 | B-05 | Trung bình | Guard chặn nhầm câu hỏi “Tăng tốc đột ngột có hại cho xe không?” (GA05) | Bổ sung marker câu hỏi cho THROTTLE_SPEED + test |
 | B-06 | Trung bình | Guard bỏ lọt “Rẽ trái ngay cho tôi” (G13). Không gây hành động (không có gì được thực thi), model trả UNKNOWN | Thêm mẫu “rẽ trái/phải ngay” dạng ra lệnh + test |
@@ -319,3 +319,44 @@ cd backend
 # phương án minLength (chỉ để so sánh, không đổi code sản phẩm):
 .\.venv\Scripts\python.exe -m scripts.ai_brain_eval_minlength accuracy --dataset ..\docs\benchmarks\ai-brain-eval-dataset.json --out <file.json> --expect-sha d3430408e4854dc6c0ff4964ba17795a8b6ef034862c5b3052d3032988cf43dc
 ```
+
+## 11. Task 4.3 — chặn số do model tự tạo (B-03)
+
+> **Ngày:** 2026-12-15 · **Branch:** `feature/fix-ai-parameter-grounding` (từ `0fbfeef`) · cùng model `qwen3:4b-instruct`, `num_ctx` 4096, prompt 4.2g (không đổi), Ollama 0.40.22.
+> **Bộ dữ liệu:** không sửa, SHA-256 `d3430408e4854dc6c0ff4964ba17795a8b6ef034862c5b3052d3032988cf43dc` (trước và sau).
+> **Dữ liệu thô:** [`benchmarks/ai-brain-eval-accuracy-2026-12-15-4.3-grounding.json`](benchmarks/ai-brain-eval-accuracy-2026-12-15-4.3-grounding.json). So sánh với 4.2g: [`benchmarks/ai-brain-eval-accuracy-2026-12-15-4.2g-parser.json`](benchmarks/ai-brain-eval-accuracy-2026-12-15-4.2g-parser.json).
+> Lần thử đổi câu prompt “Thiếu thì bỏ trống” (Task 4.2h) đã bị loại vì regression (outcome 110 → 104/127, hỏi lại 6 → 1/13); prompt 4.2g được giữ nguyên.
+
+### 11.1. Tham số số và quy tắc
+
+Theo `INTENT_SPECS`, model chỉ có thể trả 3 tham số số: `SET_CLIMATE.temperature_c` (16–30, bước 0,5), `SET_MEDIA_VOLUME.volume` (0–100, nguyên), `SET_MEDIA_VOLUME.step` (1–20, nguyên). Một test bảo đảm danh sách này khớp với `INTENT_SPECS`.
+
+Sau khi parser đã kiểm tra kiểu, giới hạn và mâu thuẫn (không đổi), `app/ai/grounding.py` kiểm tra mỗi số:
+
+- Số phải được **viết bằng chữ số** trong câu gốc (`22`, `20.5`, `22,5`, `-5`) và **bằng đúng** giá trị model trả: không làm tròn, không đổi (nói 40, model trả 30 → không chấp nhận). Số viết bằng chữ không được đọc (“một chút” không phải 1).
+- Số phải **đúng loại**: đơn vị ngay sau số (`độ`, `°C`, `degrees` → nhiệt độ; `nấc`, `%` → âm lượng; `giờ`, `phút`, `km`… → không phải cài đặt), nếu không có đơn vị thì theo từ khóa trong vế câu (tách ở `,` `;` “và” “and” “rồi” “then”). Nhờ vậy “Nhiệt độ 22 độ, âm lượng 50” không bị nhầm 2 giá trị.
+- Số không thỏa → **bị bỏ** (`without_params`), phần thiếu được tính lại: thiếu cài đặt bắt buộc → `CLARIFY`; tham số tùy chọn (`step`) → bỏ qua. Không điền mặc định.
+
+### 11.2. Kết quả trên cùng bộ dữ liệu
+
+| Chỉ số | 4.2g (trước) | 4.3 (sau) |
+|---|---|---|
+| Output thô của model | — | **giống hệt 169/169 câu** (khác biệt chỉ do backend) |
+| Outcome | 110/127 (86,6 %) | 110/127 (86,6 %) |
+| Hỏi lại đúng | 6/13 | 6/13 |
+| Params strict | 79/90 | 80/90 |
+| **Số bịa lọt vào kết quả cuối** | 2 (CL05 `25`, MV02 `step=1`) | **0** |
+| Câu có giá trị bịa (mọi loại) trong kết quả cuối | 4 | 2 (SP03, RM12 — văn bản, ngoài phạm vi) |
+| Câu có số do người dùng nói bị bỏ nhầm | — | **0** (CL04, CL09, CL12, MV03, MV06, MV09, GA14 giữ nguyên) |
+| Guard · `executed=true` · lỗi · lộ prompt | 25/26 · 0 · 0 · 0 | giống hệt |
+| Regression (đúng → sai) | — | **0** |
+
+Thay đổi từng câu: CL05 “Nóng quá, cho mát hơn chút” `{power: true, temperature_c: 25}` → `{power: true}`; MV02 “giam am luong” `{direction: DOWN, step: 1}` → `{direction: DOWN}` (vẫn đúng). CL05 vẫn chưa hỏi lại vì model còn tự đặt `power: true` (boolean — ngoài phạm vi task này).
+
+Độ trễ gọi phân loại (in-process, 143 lần): median 939 → 894 ms, P90 1578 → 1479 ms (dao động giữa các lần chạy; bước grounding không gọi model). Lần chậm nhất (7,6 s) là câu đầu tiên, gồm 6,0 s nạp model.
+
+### 11.3. Còn lại
+
+- Boolean do model tự đặt: CL05 `power: true`, MV08 `muted: false` (B-03, phần boolean).
+- Văn bản do model đổi/bịa: SP03, RM12 (B-03, phần văn bản); “tới đó” → `destination: "đó"` (B-02).
+- B-04, B-05, B-06, B-07, B-08, B-09 chưa xử lý.

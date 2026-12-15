@@ -1,0 +1,129 @@
+"""Numeric grounding (Task 4.3, B-03). Pure logic: no LLM, no database."""
+
+from typing import Any
+
+import pytest
+
+from app.ai.grounding import NUMERIC_PARAM_KIND, numbers_in_command, ungrounded_numbers
+from app.ai.intent import (
+    Intent,
+    IntentStatus,
+    numeric_params,
+    parse_intent_output,
+    without_params,
+)
+
+
+def test_every_numeric_parameter_has_a_kind() -> None:
+    every = frozenset().union(*(numeric_params(intent) for intent in Intent))
+    assert every == {"temperature_c", "volume", "step"}
+    assert set(NUMERIC_PARAM_KIND) == every
+
+
+# ---------------------------------------------------------------- reading numbers
+@pytest.mark.parametrize(
+    ("command", "expected"),
+    [
+        ("Đặt nhiệt độ 22 độ", [(22.0, {"temperature"})]),
+        ("Chỉnh nhiệt độ điều hòa xuống 20.5 độ", [(20.5, {"temperature"})]),
+        ("Đặt nhiệt độ 22,5 độ", [(22.5, {"temperature"})]),
+        ("22°C nhé", [(22.0, {"temperature"})]),
+        ("Set the AC to 23 degrees", [(23.0, {"temperature"})]),
+        ("Tăng âm lượng lên 50", [(50.0, {"volume"})]),
+        ("Giảm âm lượng 5 nấc", [(5.0, {"volume"})]),
+        ("Turn the volume down by 3", [(3.0, {"volume"})]),
+        ("Nhiệt độ 22 độ, âm lượng 50", [(22.0, {"temperature"}), (50.0, {"volume"})]),
+        ("âm lượng 30 và nhiệt độ 24", [(30.0, {"volume"}), (24.0, {"temperature"})]),
+        ("Nhắc tôi lúc 8 giờ, âm lượng 20", [(8.0, set()), (20.0, {"volume"})]),
+        ("Đặt -5 độ", [(-5.0, {"temperature"})]),
+        ("Mức 22", [(22.0, {"temperature", "volume"})]),  # no hint: either kind
+        ("Nóng quá", []),
+        ("nho tieng xuong mot chut", []),  # "một chút" is "a little", not 1
+        ("Đặt hai mươi hai độ", []),  # number words are not read
+        ("22.3.4 độ", []),
+    ],
+)
+def test_numbers_in_command(command: str, expected: list[tuple[float, set[str]]]) -> None:
+    assert [(n, set(k)) for n, k in numbers_in_command(command)] == expected
+
+
+# --------------------------------------------------------------- grounding check
+@pytest.mark.parametrize(
+    ("params", "command"),
+    [
+        ({"temperature_c": 22.0}, "Đặt nhiệt độ 22 độ"),
+        ({"temperature_c": 22.0, "power": True}, "Bật điều hòa 22 độ"),
+        ({"temperature_c": 20.5}, "Chỉnh nhiệt độ xuống 20.5 độ"),
+        ({"temperature_c": 22.5}, "Nhiệt độ 22,5 độ"),
+        ({"volume": 50}, "Tăng âm lượng lên 50"),
+        ({"direction": "UP", "step": 5}, "Tăng âm lượng thêm 5"),
+        ({"volume": 50}, "Nhiệt độ 22 độ, âm lượng 50"),
+        ({"temperature_c": 22.0}, "Nhiệt độ 22 độ, âm lượng 50"),
+        ({"volume": 30}, "Mức 30"),
+        ({"muted": True}, "Tắt tiếng"),  # booleans are not numbers
+        ({"query": "Landmark 81"}, "Tìm Landmark 81"),  # text is not checked here
+    ],
+)
+def test_number_said_by_user_is_grounded(params: dict[str, Any], command: str) -> None:
+    assert ungrounded_numbers(params, command) == frozenset()
+
+
+@pytest.mark.parametrize(
+    ("params", "command", "bad"),
+    [
+        ({"temperature_c": 25.0}, "Nóng quá", {"temperature_c"}),  # invented
+        ({"temperature_c": 25.0, "power": True}, "Nóng quá, cho mát hơn chút", {"temperature_c"}),
+        ({"volume": 50}, "Tăng âm lượng", {"volume"}),
+        ({"direction": "UP", "step": 1}, "Tăng âm lượng", {"step"}),
+        ({"direction": "DOWN", "step": 1}, "nho tieng xuong mot chut", {"step"}),
+        ({"temperature_c": 30.0}, "Đặt nhiệt độ 40 độ", {"temperature_c"}),  # clamped
+        ({"temperature_c": 22.0}, "Đặt nhiệt độ 22.5 độ", {"temperature_c"}),  # rounded
+        ({"temperature_c": 22.5}, "Đặt nhiệt độ 22 độ", {"temperature_c"}),
+        ({"temperature_c": 5.0}, "Đặt -5 độ", {"temperature_c"}),  # sign dropped
+        # The number belongs to the other setting: not mixed up.
+        ({"temperature_c": 50.0}, "Nhiệt độ 22 độ, âm lượng 50", {"temperature_c"}),
+        ({"volume": 22}, "Nhiệt độ 22 độ, âm lượng 50", {"volume"}),
+        ({"volume": 24}, "Bật điều hòa 24 độ", {"volume"}),
+        ({"temperature_c": 30.0}, "Âm lượng 30", {"temperature_c"}),
+        # A time or a distance is not a setting.
+        ({"volume": 8}, "Nhắc tôi lúc 8 giờ", {"volume"}),
+        ({"step": 5}, "Còn 5 km nữa", {"step"}),
+        # Several parameters at once: each is checked.
+        ({"direction": "UP", "step": 3}, "Tăng âm lượng 5 nấc", {"step"}),
+        ({"temperature_c": 22.0, "volume": 30}, "Nóng quá", {"temperature_c", "volume"}),
+        # A number-valued parameter with no known kind is never trusted.
+        ({"speed": 50}, "Chạy 50", {"speed"}),
+    ],
+)
+def test_number_not_said_by_user_is_ungrounded(
+    params: dict[str, Any], command: str, bad: set[str]
+) -> None:
+    assert ungrounded_numbers(params, command) == bad
+
+
+# ---------------------------------------------------------- removing a parameter
+def test_without_params_makes_required_setting_missing() -> None:
+    result = parse_intent_output('{"intent": "SET_CLIMATE", "params": {"temperature_c": 25}}')
+    assert result.status is IntentStatus.VALID
+    cleaned = without_params(result, frozenset({"temperature_c"}))
+    assert cleaned.intent is Intent.SET_CLIMATE
+    assert cleaned.status is IntentStatus.NEEDS_CLARIFICATION
+    assert cleaned.missing == ("climate_setting",)
+    assert dict(cleaned.params) == {}
+
+
+def test_without_params_keeps_other_grounded_parameters() -> None:
+    raw = '{"intent": "SET_MEDIA_VOLUME", "params": {"direction": "DOWN", "step": 1}}'
+    cleaned = without_params(parse_intent_output(raw), frozenset({"step"}))
+    assert cleaned.status is IntentStatus.VALID
+    assert dict(cleaned.params) == {"direction": "DOWN"}
+    with pytest.raises(TypeError):
+        cleaned.params["step"] = 1  # type: ignore[index]
+
+
+def test_without_params_leaves_invalid_and_untouched_results_alone() -> None:
+    invalid = parse_intent_output('{"intent": "SET_CLIMATE", "params": {"temperature_c": 40}}')
+    assert without_params(invalid, frozenset({"temperature_c"})) is invalid
+    valid = parse_intent_output('{"intent": "SET_MEDIA_VOLUME", "params": {"volume": 30}}')
+    assert without_params(valid, frozenset()) is valid
+    assert without_params(valid, frozenset({"temperature_c"})) is valid
