@@ -8,6 +8,9 @@ schema used in the Module 4.1 evaluation). Nothing in that output is trusted:
 * Each intent has a fixed set of parameters with a type, a length or a range. Unknown
   parameters (for example ``"execute": true`` or ``"confirmed": true``) are rejected,
   never ignored, and values out of range are rejected, never clamped (as SafetyPolicy).
+* An empty or whitespace-only string for a text or choice parameter means the user did
+  not give it (Task 4.2g): it is dropped, never kept as a value and never replaced by a
+  default. A required one is then reported missing, so the user is asked.
 * The ``missing`` list written by the LLM is only checked for shape; the backend works
   out by itself which required parameters are missing.
 * Every failure gives ``intent = UNKNOWN`` with status ``INVALID``: the safe result.
@@ -267,6 +270,18 @@ def _clean_value(value: Any, spec: ParamSpec) -> Any:
     return value
 
 
+def _is_blank(value: Any, spec: ParamSpec) -> bool:
+    """An empty or whitespace-only string for a text/choice parameter means "not given".
+
+    It is never a value: it is dropped, so a required parameter becomes missing (the user
+    is asked) and an optional one is simply absent. Nothing is filled in. Any other type
+    (``None``, a number, ``""`` for a number or boolean...) is still checked and rejected.
+    """
+    return (
+        isinstance(spec, TextParam | ChoiceParam) and isinstance(value, str) and not value.split()
+    )
+
+
 def _check_missing_field(value: Any) -> None:
     if not isinstance(value, list) or len(value) > MAX_MISSING_ITEMS:
         raise _RejectedError(IntentError.INVALID_MISSING)
@@ -297,7 +312,11 @@ def _validate(payload: Any) -> IntentResult:
     if "missing" in payload:
         _check_missing_field(payload["missing"])
 
-    params = {name: _clean_value(value, spec.params[name]) for name, value in raw_params.items()}
+    params = {
+        name: _clean_value(value, spec.params[name])
+        for name, value in raw_params.items()
+        if not _is_blank(value, spec.params[name])
+    }
 
     if len(params.keys() & spec.exclusive) > 1:
         raise _RejectedError(IntentError.CONFLICTING_PARAMETERS)

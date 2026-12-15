@@ -339,10 +339,134 @@ def test_limits_are_inclusive() -> None:
 
 
 @pytest.mark.parametrize(
-    "value", ["", "   ", "\n", "abc\x00def", "abc\u200bdef", "abc\u202edef", "a\x1bb"]
+    "value", ["abc\x00def", "abc\u200bdef", "abc\u202edef", "a\x1bb", "\u200b", "\x00"]
 )
-def test_empty_or_abnormal_text_rejected(value: str) -> None:
+def test_abnormal_text_rejected(value: str) -> None:
+    # Invisible or control characters are not "blank": still rejected (Task 4.2g).
     assert_invalid(out("SEARCH_PLACE", {"query": value}), E.INVALID_TEXT)
+
+
+# ------------------------------------- empty string means "not given" (Task 4.2g, B-01)
+BLANKS = ["", " ", "   ", "\n", "\t \r\n", "\u00a0", "\u3000"]
+
+
+@pytest.mark.parametrize("blank", BLANKS)
+@pytest.mark.parametrize(
+    ("intent", "params", "missing"),
+    [
+        (I.SEARCH_PLACE, {"query": "{b}"}, ("query",)),
+        (I.GET_ROUTE, {"destination": "{b}"}, ("destination",)),
+        (I.START_NAVIGATION, {"destination": "{b}"}, ("destination",)),
+        (I.CREATE_REMINDER, {"title": "\u0110\u1ed5 x\u0103ng", "when": "{b}"}, ("when",)),
+        (I.CREATE_REMINDER, {"title": "{b}", "when": "7 gi\u1edd t\u1ed1i"}, ("title",)),
+        (I.SAVE_FAVORITE_PLACE, {"place": "{b}"}, ("place",)),
+    ],
+)
+def test_blank_required_parameter_is_missing_not_invalid(
+    blank: str, intent: Intent, params: dict[str, str], missing: tuple[str, ...]
+) -> None:
+    given = {k: blank if v == "{b}" else v for k, v in params.items()}
+    result = parse_intent_output(out(intent.value, given))
+    assert result.intent is intent
+    assert result.status is IntentStatus.NEEDS_CLARIFICATION
+    assert result.missing == missing
+    assert result.error is None
+    for name in missing:
+        assert name not in result.params  # dropped, never kept as "" or filled in
+
+
+def test_nhac_toi_do_xang_with_empty_when_asks_for_the_time() -> None:
+    result = parse_intent_output(
+        '{"intent":"CREATE_REMINDER","params":{"title":"\u0110\u1ed5 x\u0103ng","when":""}}'
+    )
+    assert result.intent is I.CREATE_REMINDER
+    assert result.status is IntentStatus.NEEDS_CLARIFICATION
+    assert result.missing == ("when",)
+    assert dict(result.params) == {"title": "\u0110\u1ed5 x\u0103ng"}
+
+
+def test_several_blank_required_parameters_all_missing() -> None:
+    result = parse_intent_output(out("CREATE_REMINDER", {"title": "", "when": "  "}))
+    assert result.status is IntentStatus.NEEDS_CLARIFICATION
+    assert result.missing == ("title", "when")
+    assert dict(result.params) == {}
+    result = parse_intent_output(out("SAVE_FAVORITE_PLACE", {"place": "", "label": "", "name": ""}))
+    assert result.status is IntentStatus.NEEDS_CLARIFICATION
+    assert result.missing == ("place",)
+    assert dict(result.params) == {}
+
+
+@pytest.mark.parametrize(
+    ("intent", "params", "expected"),
+    [
+        (
+            I.GET_ROUTE,
+            {"destination": "s\u00e2n bay", "origin": ""},
+            {"destination": "s\u00e2n bay"},
+        ),
+        (
+            I.GET_ROUTE,
+            {"destination": "s\u00e2n bay", "origin": "  "},
+            {"destination": "s\u00e2n bay"},
+        ),
+        (I.GET_SCHEDULE, {"date": ""}, {}),
+        (
+            I.SAVE_FAVORITE_PLACE,
+            {"place": "45 L\u00ea L\u1ee3i", "label": "WORK", "name": ""},
+            {"place": "45 L\u00ea L\u1ee3i", "label": "WORK"},
+        ),
+        (
+            I.SAVE_FAVORITE_PLACE,
+            {"place": "45 L\u00ea L\u1ee3i", "label": ""},
+            {"place": "45 L\u00ea L\u1ee3i"},
+        ),
+        (I.SET_MEDIA_VOLUME, {"volume": 30, "direction": ""}, {"volume": 30}),
+    ],
+)
+def test_blank_optional_parameter_is_dropped(
+    intent: Intent, params: dict[str, Any], expected: dict[str, Any]
+) -> None:
+    result = parse_intent_output(out(intent.value, params))
+    assert result.status is IntentStatus.VALID
+    assert dict(result.params) == expected
+    assert result.missing == ()
+
+
+def test_blank_one_of_parameter_leaves_the_group_missing() -> None:
+    result = parse_intent_output(out("SET_MEDIA_VOLUME", {"direction": ""}))
+    assert result.status is IntentStatus.NEEDS_CLARIFICATION
+    assert result.missing == ("volume_setting",)
+
+
+@pytest.mark.parametrize(
+    ("intent", "params", "error"),
+    [
+        # "" for a number or boolean is a wrong type, not "not given".
+        (I.SET_CLIMATE, {"temperature_c": ""}, E.INVALID_PARAMETER_TYPE),
+        (I.SET_CLIMATE, {"power": ""}, E.INVALID_PARAMETER_TYPE),
+        (I.SET_MEDIA_VOLUME, {"volume": ""}, E.INVALID_PARAMETER_TYPE),
+        (I.SET_MEDIA_VOLUME, {"muted": " "}, E.INVALID_PARAMETER_TYPE),
+        # null is not a blank string.
+        (I.CREATE_REMINDER, {"title": "x", "when": None}, E.INVALID_PARAMETER_TYPE),
+        # A blank value never excuses an unknown parameter or a bad sibling.
+        (I.CREATE_REMINDER, {"title": "x", "when": "", "execute": ""}, E.UNKNOWN_PARAMETER),
+        (I.GET_VEHICLE_STATUS, {"fuel_percent": ""}, E.UNKNOWN_PARAMETER),
+        (I.GET_ROUTE, {"destination": "", "origin": "x" * 121}, E.OUT_OF_RANGE),
+        (I.SET_MEDIA_VOLUME, {"direction": "", "step": 5}, E.CONFLICTING_PARAMETERS),
+        (I.SET_MEDIA_VOLUME, {"step": "", "direction": "UP"}, E.INVALID_PARAMETER_TYPE),
+        (I.SET_MEDIA_VOLUME, {"direction": "SIDEWAYS", "muted": ""}, E.OUT_OF_RANGE),
+    ],
+)
+def test_blank_rule_does_not_weaken_other_checks(
+    intent: Intent, params: dict[str, Any], error: IntentError
+) -> None:
+    assert_invalid(out(intent.value, params), error)
+
+
+def test_blank_rule_keeps_top_level_checks() -> None:
+    assert_invalid(out("CREATE_REMINDER", {"when": ""}, confirmed=True), E.UNEXPECTED_FIELD)
+    assert_invalid('{"intent": "", "params": {}}', E.INVALID_INTENT)
+    assert_invalid('{"intent": "CREATE_REMINDER", "params": {"when": ""}', E.INVALID_JSON)
 
 
 @pytest.mark.parametrize(

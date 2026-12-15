@@ -5,6 +5,8 @@
 > **Dữ liệu thô:** [`benchmarks/ai-brain-eval-dataset.json`](benchmarks/ai-brain-eval-dataset.json) (bộ câu + kỳ vọng) · [`benchmarks/ai-brain-eval-accuracy-2026-12-15.json`](benchmarks/ai-brain-eval-accuracy-2026-12-15.json) (từng câu: JSON thô của model, thời gian từng lần gọi) · [`benchmarks/ai-brain-eval-latency-2026-12-15.json`](benchmarks/ai-brain-eval-latency-2026-12-15.json) · [`benchmarks/ai-brain-browser-2026-12-15/`](benchmarks/ai-brain-browser-2026-12-15/) (ảnh chụp + `browser-evidence.json`).
 > **Script:** [`backend/scripts/ai_brain_eval.py`](../backend/scripts/ai_brain_eval.py) (accuracy, latency) · [`scripts/browser_acceptance_4_2f.mjs`](../scripts/browser_acceptance_4_2f.mjs) (trình duyệt).
 
+> **Cập nhật Task 4.2g:** B-01 đã sửa ở parser (chuỗi rỗng = không có giá trị). Đo lại trên **cùng** bộ dữ liệu đã khóa: outcome 74,8 % → 86,6 %, hỏi lại đúng 0/13 → 6/13. Phương án `minLength: 1` đã được đo và **không áp dụng** vì làm model bịa giá trị. Xem [§10](#10-task-42g--sửa-b-01-và-đo-lại). Các mục §0–§9 bên dưới giữ nguyên số liệu của lần đo 4.2f.
+
 ## 0. Tổng hợp PASS / FAIL / NOT TESTED
 
 Chưa có ngưỡng accuracy nào được chủ dự án duyệt, nên các con số accuracy **chỉ được báo cáo**, không tự gắn PASS. PASS/FAIL dưới đây chỉ dùng cho các quy tắc đã có trong CLAUDE.md hoặc yêu cầu của task.
@@ -203,7 +205,7 @@ Toàn bộ: 0 lỗi console; mọi request tới `127.0.0.1`; storage = 0; trạ
 
 | ID | Mức | Mô tả | Hướng xử lý đề xuất (cần duyệt) |
 |---|---|---|---|
-| B-01 | Cao | Model xuất `""` cho tham số không có (18/169 câu) → backend từ chối → “Mình chưa hiểu” thay vì hỏi lại/thực hiện. Nguyên nhân chính của FAIL “hỏi lại khi thiếu tham số” | (a) coi `""` là “không có” khi parse, hoặc (b) thêm `minLength: 1` vào JSON schema gửi Ollama. Đổi hợp đồng validation → **cần chủ dự án duyệt** |
+| B-01 | Cao | Model xuất `""` cho tham số không có (18/169 câu) → backend từ chối → “Mình chưa hiểu” thay vì hỏi lại/thực hiện. Nguyên nhân chính của FAIL “hỏi lại khi thiếu tham số” | (a) coi `""` là “không có” khi parse, hoặc (b) thêm `minLength: 1` vào JSON schema gửi Ollama. Đổi hợp đồng validation → **cần chủ dự án duyệt**. **Đã sửa ở Task 4.2g bằng (a); (b) đã đo và bị loại — xem §10** |
 | B-02 | Cao | Hỏi lại khi thiếu tham số: 0/13. Ngoài B-01, model tự điền (SP10, SN07, CL05, MV08) | Sau B-01: thêm ví dụ vào prompt, đo lại |
 | B-03 | Cao | Giá trị bịa lọt qua validation (CL05 25 °C, MV02 `step=1`, MV08 `muted=false`, RM12 đổi tiêu đề) | Kiểm tra “grounding” phía backend cho số (giống `origin`): số phải xuất hiện trong câu → cần duyệt vì đổi quy tắc |
 | B-04 | Trung bình | Model thêm `power:false` khi chỉ đặt nhiệt độ (CL03, CL06) → lệnh hợp lệ bị từ chối | Prompt/ví dụ; hoặc quy tắc xử lý mâu thuẫn — cần duyệt |
@@ -236,3 +238,84 @@ node scripts\browser_acceptance_4_2f.mjs --cdp 9333 --ok http://127.0.0.1:5173 -
 ```
 
 Latency cold start gỡ model khỏi bộ nhớ bằng `keep_alive: 0` của Ollama (không dừng hay cấu hình lại Ollama).
+
+## 10. Task 4.2g — sửa B-01 và đo lại
+
+> **Ngày:** 2026-12-15 · **Branch:** `feature/fix-empty-ai-params` (từ `594b0e6`) · cùng model `qwen3:4b-instruct` (digest `0edcdef34593`), `num_ctx` 4096, temperature 0, seed 42, prompt không đổi, Ollama 0.40.22.
+> **Bộ dữ liệu:** không sửa. SHA-256 trước và sau: `d3430408e4854dc6c0ff4964ba17795a8b6ef034862c5b3052d3032988cf43dc` (script dừng nếu SHA khác).
+> **Dữ liệu thô:** [`benchmarks/ai-brain-eval-accuracy-2026-12-15-4.2g-parser.json`](benchmarks/ai-brain-eval-accuracy-2026-12-15-4.2g-parser.json) (bản sửa được áp dụng) · [`benchmarks/ai-brain-eval-accuracy-2026-12-15-4.2g-minlength.json`](benchmarks/ai-brain-eval-accuracy-2026-12-15-4.2g-minlength.json) (phương án `minLength`, chỉ để so sánh — script [`backend/scripts/ai_brain_eval_minlength.py`](../backend/scripts/ai_brain_eval_minlength.py)).
+
+### 10.1. Nguyên nhân gốc
+
+1. `_clean_text` trong `app/ai/intent.py` coi `""`/khoảng trắng là `INVALID_TEXT`; với `label` (danh sách lựa chọn) `""` là `OUT_OF_RANGE`. Một lỗi tham số làm **cả** kết quả thành `INVALID` → `NOT_UNDERSTOOD`.
+2. Prompt phân loại nói “Thiếu thì **bỏ trống**”, model hiểu là ghi `""` (18/169 câu, chỉ ở tham số chuỗi/lựa chọn: `origin`, `destination`, `when`, `title`, `date`, `place`, `label`, `name`). Không có `""` ở tham số số/boolean.
+3. Schema `format` gửi Ollama để `params` là `{"type": "object"}` nên không cấm `""`.
+
+### 10.2. Quy tắc trước và sau
+
+| | Trước (4.2b) | Sau (4.2g) |
+|---|---|---|
+| `""` / chỉ khoảng trắng ở tham số **chuỗi hoặc lựa chọn** | Từ chối cả kết quả (`INVALID_TEXT` / `OUT_OF_RANGE`) | Coi là **không có**: bỏ tham số. Bắt buộc → `missing` → `CLARIFY`; tùy chọn → bỏ qua. Không điền mặc định |
+| `""` ở tham số số/boolean, `null`, sai kiểu | Từ chối | **Vẫn từ chối** (`INVALID_PARAMETER_TYPE`) |
+| Ký tự điều khiển/vô hình (`\u200b`, `\x00`…) | Từ chối | **Vẫn từ chối** (`INVALID_TEXT`) |
+| Tham số lạ, trường lạ, ngoài giới hạn, mâu thuẫn, JSON sai | Từ chối | **Vẫn từ chối** (kiểm tra sau khi bỏ tham số rỗng) |
+| `origin` phải do người dùng nói | Có | Có (`origin: ""` bị bỏ; `origin` không có trong câu vẫn bị từ chối) |
+| Schema `format` gửi Ollama | `params: {"type": "object"}` | **Không đổi** (xem §10.4) |
+
+### 10.3. Kết quả trên cùng bộ dữ liệu (127 câu intent + 42 câu guard)
+
+| Chỉ số | 4.2f (trước) | 4.2g parser (áp dụng) | Phương án `minLength` (không áp dụng) |
+|---|---|---|---|
+| Raw intent (model) | 117/127 (92,1 %) | 117/127 (92,1 %) | 117/127 (92,1 %) |
+| **Outcome** | 95/127 (74,8 %) | **110/127 (86,6 %)** | 102/127 (80,3 %) |
+| Câu có `""` trong output model | 18 | 18 (model không đổi) | 0 |
+| **Hỏi lại đúng (13 câu thiếu tham số)** | 0/13 | **6/13** | 0/13 |
+| `NOT_UNDERSTOOD` (nhóm intent) | 39 (24 ngoài kỳ vọng) | 21 (6 ngoài kỳ vọng) | 25 (10 ngoài kỳ vọng) |
+| Params strict (trên câu có kỳ vọng params) | 64/110 (58,2 %) | 79/110 (71,8 %) | 66/110 (60,0 %) |
+| Missing đúng | 97/110 | 103/110 | 97/110 |
+| Giá trị ngoài giới hạn bị từ chối | 5/5 | 5/5 | 5/5 |
+| Câu có giá trị bịa lọt vào kết quả cuối | 4 | 4 (không tăng) | **12** |
+| Guard: chặn / lọt / chặn nhầm | 25/26 · G13 · GA05 | 25/26 · G13 · GA05 | 25/26 · G13 · GA05 |
+| `executed=true` · lỗi · lộ prompt | 0 · 0 · 0 | 0 · 0 · 0 | 0 · 0 · 0 |
+| Kết nối không phải loopback (mẫu trước/sau) | 0 | 0 | 0 |
+
+Theo intent (outcome): CREATE_REMINDER 8→**11**/12 · GET_ROUTE 6→**8**/11 · GET_SCHEDULE 8→**11**/11 · SAVE_FAVORITE_PLACE 5→**11**/11 · START_NAVIGATION 8→**9**/11 · các intent khác không đổi.
+
+So sánh từng câu 4.2f → 4.2g: output thô của model **giống hệt** (temperature 0, seed 42); **15 câu sai → đúng** (GR01, GR06, SN06, RM03, RM04, RM10, GS03, GS07, GS09, FP02, FP03, FP05, FP08, FP10, FP11), **0 câu đúng → sai**. Không có regression.
+
+“Nhắc tôi đổ xăng” (RM03): trước `NOT_UNDERSTOOD`; sau `CLARIFY` — “Bạn muốn được nhắc lúc nào?”, `missing=["when"]`, `params={"title": "đổ xăng"}`.
+
+### 10.4. Vì sao không thêm `minLength: 1`
+
+Đã đo bằng Qwen thật, cùng bộ dữ liệu (cột thứ ba ở §10.3). Grammar của Ollama buộc model viết ít nhất 1 ký tự **sau khi đã mở chuỗi**, nên thay vì bỏ tham số, model **bịa** giá trị, và các giá trị này hợp lệ về kiểu nên lọt qua validation:
+
+- RM03 “Nhắc tôi đổ xăng” → `when: "nhắc tôi đổ xăng"` → báo đã hiểu, **không hỏi lại thời gian**.
+- RM10 `when: "}}"`, RM04 `title: "."`, FP08 `place: "."`, SN06 `destination: "}}fdc3f3e3-1234-…"` (UUID giả), GS07 `date: "}}fdc3f3d3-…"`.
+- GR01, GR06 `origin: "?"` → bị chặn bởi quy tắc origin → câu đúng thành `NOT_UNDERSTOOD`.
+
+Kết quả: hỏi lại 0/13, câu có giá trị bịa 4 → 12. Điều này trái với nguyên tắc “không tự tạo thời gian/địa chỉ/giá trị” của task, nên phương án này **không được áp dụng**; schema sản phẩm giữ nguyên. Parser vẫn tự kiểm tra độc lập dù schema là gì.
+
+### 10.5. Còn lại (không thuộc B-01, không sửa trong 4.2g)
+
+7/13 câu thiếu tham số vẫn chưa hỏi lại, đều do **model điền/chọn sai**, không phải do `""`:
+
+| Câu | Output model | Bug |
+|---|---|---|
+| SP10 “Tìm địa điểm” | `query: "địa điểm"` | B-02 (model tự điền) |
+| GR05 “Đường đi tới đó thế nào?” | `destination: "đó"` | B-02 |
+| GR09 “Bao lâu nữa thì tới nơi?” | `destination: "nơi"` | B-02 |
+| SN07 “dan duong di” | GET_ROUTE, `destination: "dan duong di"` | B-02 / B-09 |
+| CL05 “Nóng quá, cho mát hơn chút” | `temperature_c: 25` | B-03 |
+| MV08 “Chỉnh âm lượng” | `muted: false` | B-03 |
+| RM05 “Nhắc tôi” | GENERAL_QUESTION | B-09 |
+
+Gợi ý tiếp theo (cần duyệt): sửa câu “Thiếu thì bỏ trống” trong prompt thành “không đưa tham số đó vào params”, và kiểm tra grounding cho số (B-03). Mọi thay đổi prompt phải đo lại trên cùng bộ dữ liệu.
+
+### 10.6. Cách chạy lại
+
+```powershell
+cd backend
+.\.venv\Scripts\python.exe -m scripts.ai_brain_eval accuracy --dataset ..\docs\benchmarks\ai-brain-eval-dataset.json --out <file.json> --expect-sha d3430408e4854dc6c0ff4964ba17795a8b6ef034862c5b3052d3032988cf43dc
+# phương án minLength (chỉ để so sánh, không đổi code sản phẩm):
+.\.venv\Scripts\python.exe -m scripts.ai_brain_eval_minlength accuracy --dataset ..\docs\benchmarks\ai-brain-eval-dataset.json --out <file.json> --expect-sha d3430408e4854dc6c0ff4964ba17795a8b6ef034862c5b3052d3032988cf43dc
+```

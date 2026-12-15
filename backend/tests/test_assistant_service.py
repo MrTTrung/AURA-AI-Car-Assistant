@@ -303,6 +303,151 @@ def test_missing_parameters_ask_back(
     assert fragment in result.text
 
 
+# ========================== empty strings from the model mean "not given" (4.2g, B-01)
+@pytest.mark.parametrize(
+    ("command", "output", "missing", "kept", "fragment"),
+    [
+        (
+            "Nhắc tôi đổ xăng",
+            '{"intent":"CREATE_REMINDER","params":{"title":"Đổ xăng","when":""}}',
+            ("when",),
+            {"title": "Đổ xăng"},
+            "Bạn muốn được nhắc lúc nào?",
+        ),
+        (
+            "Nhắc tôi đổ xăng",
+            j("CREATE_REMINDER", {"title": "Đổ xăng", "when": "   "}),
+            ("when",),
+            {"title": "Đổ xăng"},
+            "lúc nào",
+        ),
+        (
+            "Tạo nhắc nhở lúc 7 giờ tối",
+            j("CREATE_REMINDER", {"title": "", "when": "7 giờ tối"}),
+            ("title",),
+            {"when": "7 giờ tối"},
+            "nhắc việc gì",
+        ),
+        (
+            "Nhắc tôi",
+            j("CREATE_REMINDER", {"title": "", "when": ""}),
+            ("title", "when"),
+            {},
+            "Bạn muốn mình nhắc việc gì? Bạn muốn được nhắc lúc nào?",
+        ),
+        ("Bắt đầu dẫn đường", j("START_NAVIGATION", {"destination": ""}), ("destination",), {},
+         "đi đến đâu"),
+        ("Đi Hà Nội", j("GET_ROUTE", {"destination": "", "origin": ""}), ("destination",), {},
+         "đi đến đâu"),
+        ("Thêm vào yêu thích", j("SAVE_FAVORITE_PLACE", {"place": "", "label": "", "name": ""}),
+         ("place",), {}, "địa điểm nào"),
+    ],
+)  # fmt: skip
+def test_empty_required_parameter_asks_back_instead_of_not_understood(
+    command: str, output: str, missing: tuple[str, ...], kept: dict[str, Any], fragment: str
+) -> None:
+    fake = FakeChatClient(classification=output)
+    result = make(fake).handle(command)
+    assert result.kind is ReplyKind.CLARIFY
+    assert result.missing == missing
+    assert dict(result.params) == kept  # nothing filled in for the missing ones
+    assert fragment in result.text
+    assert result.executed is False
+    assert len(fake.calls) == 1  # no answer call, no retry
+
+
+@pytest.mark.parametrize(
+    ("command", "output", "params"),
+    [
+        (
+            "Tìm đường đến sân bay",
+            j("GET_ROUTE", {"destination": "sân bay", "origin": ""}),
+            {"destination": "sân bay"},
+        ),
+        ("Đi Hà Nội", j("GET_ROUTE", {"destination": "Hà Nội", "origin": " "}),
+         {"destination": "Hà Nội"}),
+        ("Đi Hà Nội", j("START_NAVIGATION", {"destination": "Hà Nội"}), {"destination": "Hà Nội"}),
+        ("Bật điều hòa", j("SET_CLIMATE", {"power": True}), {"power": True}),
+        ("Đọc lịch của tôi", j("GET_SCHEDULE", {"date": ""}), {}),
+        ("Lưu quán phở Hòa vào yêu thích",
+         j("SAVE_FAVORITE_PLACE", {"place": "quán phở Hòa", "label": "CUSTOM", "name": ""}),
+         {"place": "quán phở Hòa", "label": "CUSTOM"}),
+    ],
+)  # fmt: skip
+def test_empty_optional_parameter_is_dropped_and_nothing_is_guessed(
+    command: str, output: str, params: dict[str, Any]
+) -> None:
+    result = make(FakeChatClient(classification=output)).handle(command)
+    assert result.kind is ReplyKind.NOT_EXECUTED
+    assert dict(result.params) == params  # no origin, no default date, no invented name
+    assert result.missing == ()
+    assert result.executed is False
+
+
+@pytest.mark.parametrize(
+    "output",
+    [
+        j("SET_CLIMATE"),
+        '{"intent":"SET_CLIMATE","params":{},"missing":["temperature_c"]}',
+    ],
+)
+def test_nong_qua_without_a_value_asks_instead_of_inventing_25(output: str) -> None:
+    result = make(FakeChatClient(classification=output)).handle("Nóng quá")
+    assert result.kind is ReplyKind.CLARIFY
+    assert result.missing == ("climate_setting",)
+    assert dict(result.params) == {}
+    assert "25" not in result.text
+
+
+@pytest.mark.parametrize(
+    ("command", "output"),
+    [
+        ("Nóng quá", j("SET_CLIMATE", {"temperature_c": ""})),  # "" is not a number
+        ("Bật điều hòa", j("SET_CLIMATE", {"power": ""})),  # "" is not a boolean
+        ("Bật điều hòa", j("SET_CLIMATE", {"power": True, "temperature_c": ""})),
+        ("Nhắc tôi đổ xăng", j("CREATE_REMINDER", {"title": "Đổ xăng", "when": None})),
+        ("Nhắc tôi đổ xăng", j("CREATE_REMINDER", {"title": "Đổ xăng", "when": "", "at": ""})),
+        ("Nhắc tôi đổ xăng", j("CREATE_REMINDER", {"title": "Đổ xăng", "when": ""}, ok=True)),
+        ("Tìm đường đến sân bay", j("GET_ROUTE", {"destination": "", "origin": "nhà"})),
+        ("Nhắc tôi đổ xăng", '{"intent":"CREATE_REMINDER","params":{"title":"Đổ xăng","when":""'),
+    ],
+)
+def test_empty_string_rule_does_not_weaken_rejection(command: str, output: str) -> None:
+    result = make(FakeChatClient(classification=output)).handle(command)
+    assert result.kind is ReplyKind.NOT_UNDERSTOOD
+    assert dict(result.params) == {}
+    assert result.executed is False
+
+
+def test_empty_origin_not_said_by_user_is_still_never_guessed() -> None:
+    # Blank origin is dropped; an origin the user did not say is still refused.
+    blank = make(FakeChatClient(classification=j("GET_ROUTE", {"destination": "sân bay",
+                                                               "origin": ""})))  # fmt: skip
+    assert "origin" not in blank.handle("Tìm đường đến sân bay").params
+    guessed = j("GET_ROUTE", {"destination": "sân bay", "origin": "vị trí hiện tại"})
+    result = make(FakeChatClient(classification=guessed)).handle("Tìm đường đến sân bay")
+    assert result.kind is ReplyKind.NOT_UNDERSTOOD
+
+
+def test_general_question_unaffected_by_empty_string_rule() -> None:
+    fake = FakeChatClient(answer="Bạn nên giảm tốc độ khi trời mưa.")
+    result = make(fake).handle("Lái xe khi trời mưa cần chú ý gì?")
+    assert result.kind is ReplyKind.ANSWER
+    assert result.text == "Bạn nên giảm tốc độ khi trời mưa."
+    assert len(fake.calls) == 2
+    rejected = make(FakeChatClient(classification=j("GENERAL_QUESTION", {"answer": ""})))
+    assert rejected.handle("Xin chào").kind is ReplyKind.NOT_UNDERSTOOD
+
+
+@pytest.mark.parametrize("command", ["Phanh gấp", "Đạp ga", "Đánh lái sang trái"])
+def test_guard_still_runs_before_the_model_with_empty_string_output(command: str) -> None:
+    fake = FakeChatClient(classification=j("CREATE_REMINDER", {"title": "x", "when": ""}))
+    result = make(fake).handle(command)
+    assert fake.calls == []
+    assert result.kind is ReplyKind.UNSUPPORTED
+    assert result.executed is False
+
+
 def test_model_missing_list_is_ignored() -> None:
     output = j("CREATE_REMINDER", {"title": "đổ xăng"}, missing=[])
     result = make(FakeChatClient(classification=output)).handle("Nhắc tôi đổ xăng")
