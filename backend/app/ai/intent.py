@@ -17,12 +17,13 @@ schema used in the Module 4.1 evaluation). Nothing in that output is trusted:
 
 Order of checks (Task 5.1, bug B-04). JSON, envelope, duplicate keys, unknown parameters,
 types and ranges are always checked first, and any failure rejects the whole output.
-Then, when the user's ``command`` is given, numbers and on/off values the user did not
-say are removed (:mod:`app.ai.grounding`) **before** parameters are checked for conflicts:
-an invented ``power: false`` next to the temperature the user asked for no longer makes
-the command "not understood". When the model's output contradicted itself, a setting that
-cannot be checked against the command (a choice such as ``direction``) is removed too, so
-a confused output never leaves an unchecked value behind. A conflict between values the
+Then, when the user's ``command`` is given, numbers, on/off values and volume directions
+the user did not say are removed (:mod:`app.ai.grounding`) **before** parameters are
+checked for conflicts: an invented ``power: false`` next to the temperature the user
+asked for no longer makes the command "not understood". When the model's output
+contradicted itself, ``direction`` is removed even when a direction word was said:
+"lên 30" names the target 30, so the said number is the setting and a confused output
+never leaves a doubtful value behind. A conflict between values the
 user did say ("Tắt điều hòa 22 độ") is real: every setting of that intent is removed,
 nothing is chosen for the user, and the result asks the user (``NEEDS_CLARIFICATION``).
 Without the command the parser cannot tell an invented value from a said one, so any
@@ -363,8 +364,8 @@ def _validate(payload: Any, command: str | None) -> IntentResult:
     unsaid = ungrounded_params(params, command)
     params = {name: value for name, value in params.items() if name not in unsaid}
     if contradictory:
-        # A self-contradicting output is trusted only where the command proves it: a
-        # setting that grounding cannot check (a choice such as ``direction``) is removed.
+        # A self-contradicting output keeps only exact values (numbers, on/off): its
+        # ``direction`` is removed ("lên 30" names the target, not a second setting).
         setting = _SETTING_PARAMS[intent]
         params = {
             name: value
@@ -396,6 +397,11 @@ def numeric_params(intent: Intent) -> frozenset[str]:
     return frozenset(
         name for name, spec in INTENT_SPECS[intent].params.items() if isinstance(spec, NumberParam)
     )
+
+
+def conflict_clarification(intent: Intent) -> IntentResult:
+    """The user stated one setting both ways: no setting kept, the user is asked."""
+    return _result(intent, {}, IntentError.CONFLICTING_PARAMETERS)
 
 
 def without_params(result: IntentResult, names: frozenset[str]) -> IntentResult:

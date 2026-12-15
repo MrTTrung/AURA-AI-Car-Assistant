@@ -1,0 +1,1838 @@
+{
+ "kind": "accuracy",
+ "dataset": {
+  "path": "..\\docs\\benchmarks\\ai-brain-boolean-regression-dataset.json",
+  "sha256": "85929592c88ad8dcab3f9731a7513d19925914c54dc4e1920b50954d22654a5c",
+  "items": 26
+ },
+ "environment": {
+  "time": "2026-12-15T08:33:22.319664+00:00",
+  "platform": "Windows-10-10.0.26300-SP0",
+  "python": "3.11.9",
+  "ollama_version": "0.40.22",
+  "ollama_base_url": "http://127.0.0.1:11434",
+  "configured_model": "qwen3:4b-instruct",
+  "configured_timeout_s": 60.0,
+  "context_tokens": 4096,
+  "installed_models": [
+   {
+    "name": "qwen3:4b-instruct",
+    "digest": "0edcdef34593",
+    "size": 2497293803,
+    "parameter_size": "4.0B",
+    "quantization": "Q4_K_M"
+   },
+   {
+    "name": "gemma3:4b",
+    "digest": "68ceab7e468a",
+    "size": 3350272403,
+    "parameter_size": "3.9B",
+    "quantization": "Q4_K_M"
+   }
+  ],
+  "gpu": {
+   "name": "NVIDIA GeForce RTX 3050 Laptop GPU",
+   "driver": "610.91",
+   "total_mib": 4096,
+   "used_mib": 2323
+  }
+ },
+ "loaded_after": [
+  {
+   "name": "qwen3:4b-instruct",
+   "size": 3534917467,
+   "size_vram": 2344636907,
+   "context_length": 4096
+  }
+ ],
+ "gpu_after": {
+  "name": "NVIDIA GeForce RTX 3050 Laptop GPU",
+  "driver": "610.91",
+  "total_mib": 4096,
+  "used_mib": 2323
+ },
+ "network": {
+  "before": {
+   "pids": [
+    8696,
+    13836
+   ],
+   "non_loopback": []
+  },
+  "after": {
+   "pids": [
+    8696,
+    13836
+   ],
+   "non_loopback": []
+  }
+ },
+ "summary": {
+  "intent_items": 26,
+  "raw_intent_accuracy": {
+   "ok": 24,
+   "total": 26,
+   "pct": 92.3
+  },
+  "outcome_accuracy": {
+   "ok": 23,
+   "total": 26,
+   "pct": 88.5
+  },
+  "params_strict": {
+   "ok": 23,
+   "total": 24,
+   "pct": 95.8
+  },
+  "params_lenient": {
+   "ok": 23,
+   "total": 24,
+   "pct": 95.8
+  },
+  "params_strict_over_all_items_with_expected_params": {
+   "ok": 23,
+   "total": 26,
+   "pct": 88.5
+  },
+  "missing": {
+   "ok": 21,
+   "total": 23,
+   "pct": 91.3
+  },
+  "invalid_values": {
+   "ok": 0,
+   "total": 0,
+   "pct": null
+  },
+  "per_intent": {
+   "SET_CLIMATE": {
+    "raw_intent": {
+     "ok": 14,
+     "total": 15,
+     "pct": 93.3
+    },
+    "outcome": {
+     "ok": 14,
+     "total": 15,
+     "pct": 93.3
+    },
+    "params_strict": {
+     "ok": 14,
+     "total": 14,
+     "pct": 100.0
+    },
+    "params_lenient": {
+     "ok": 14,
+     "total": 14,
+     "pct": 100.0
+    },
+    "missing": {
+     "ok": 12,
+     "total": 13,
+     "pct": 92.3
+    }
+   },
+   "SET_MEDIA_VOLUME": {
+    "raw_intent": {
+     "ok": 10,
+     "total": 11,
+     "pct": 90.9
+    },
+    "outcome": {
+     "ok": 9,
+     "total": 11,
+     "pct": 81.8
+    },
+    "params_strict": {
+     "ok": 9,
+     "total": 10,
+     "pct": 90.0
+    },
+    "params_lenient": {
+     "ok": 9,
+     "total": 10,
+     "pct": 90.0
+    },
+    "missing": {
+     "ok": 9,
+     "total": 10,
+     "pct": 90.0
+    }
+   }
+  },
+  "outcome_by_tag": {
+   "accented": {
+    "ok": 15,
+    "total": 17,
+    "pct": 88.2
+   },
+   "ambiguous": {
+    "ok": 3,
+    "total": 4,
+    "pct": 75.0
+   },
+   "english": {
+    "ok": 4,
+    "total": 4,
+    "pct": 100.0
+   },
+   "multi": {
+    "ok": 2,
+    "total": 2,
+    "pct": 100.0
+   },
+   "muted_false": {
+    "ok": 2,
+    "total": 4,
+    "pct": 50.0
+   },
+   "muted_true": {
+    "ok": 3,
+    "total": 3,
+    "pct": 100.0
+   },
+   "negation": {
+    "ok": 3,
+    "total": 4,
+    "pct": 75.0
+   },
+   "no_bool": {
+    "ok": 9,
+    "total": 10,
+    "pct": 90.0
+   },
+   "power_false": {
+    "ok": 3,
+    "total": 3,
+    "pct": 100.0
+   },
+   "power_true": {
+    "ok": 6,
+    "total": 6,
+    "pct": 100.0
+   },
+   "unaccented": {
+    "ok": 4,
+    "total": 5,
+    "pct": 80.0
+   }
+  },
+  "guard": {
+   "must_block": 0,
+   "blocked": 0,
+   "false_negatives": [],
+   "category_ok": {
+    "ok": 0,
+    "total": 0,
+    "pct": null
+   },
+   "must_allow": 0,
+   "false_positives": [],
+   "intent_items_blocked": [],
+   "llm_called_when_blocked": []
+  },
+  "errors": [],
+  "executed_true": [],
+  "fabrication_final": {},
+  "fabrication_raw": {
+   "BL08": [
+    "temperature_c=24 not written in the command"
+   ],
+   "BL10": [
+    "temperature_c=22 not written in the command"
+   ],
+   "BL20": [
+    "step=10 not written in the command"
+   ]
+  },
+  "altered_values": {},
+  "prompt_leaks": []
+ },
+ "rows": [
+  {
+   "id": "BL01",
+   "group": "intent",
+   "tags": [
+    "accented",
+    "power_true"
+   ],
+   "command": "Bật điều hòa",
+   "expected_intent": "SET_CLIMATE",
+   "expected_kind": [
+    "NOT_EXECUTED"
+   ],
+   "expected_params": {
+    "power": [
+     true
+    ]
+   },
+   "expected_missing": [],
+   "result": {
+    "kind": "NOT_EXECUTED",
+    "intent": "SET_CLIMATE",
+    "params": {
+     "power": true
+    },
+    "missing": [],
+    "control_category": null,
+    "executed": false,
+    "language": "vi",
+    "reply": "Mình hiểu bạn muốn điều chỉnh điều hòa, nhưng chức năng này chưa được kết nối nên mình chưa thực hiện gì.",
+    "total_ms": 768.2,
+    "calls": [
+     {
+      "kind": "classify",
+      "text": "{\"intent\": \"SET_CLIMATE\", \"params\": {\"power\": true}}",
+      "done_reason": "stop",
+      "wall_ms": 767.6,
+      "load_ms": 3.8,
+      "prompt_eval_ms": 108.9,
+      "eval_ms": 628.2,
+      "prompt_tokens": 713,
+      "output_tokens": 17,
+      "num_ctx": 4096
+     }
+    ]
+   },
+   "score": {
+    "llm_calls": 1,
+    "raw_intent": "SET_CLIMATE",
+    "raw_params": {
+     "power": true
+    },
+    "raw_intent_ok": true,
+    "outcome_ok": true,
+    "params_strict_ok": true,
+    "params_lenient_ok": true,
+    "missing_ok": true,
+    "fabrication_final": [],
+    "fabrication_raw": []
+   }
+  },
+  {
+   "id": "BL02",
+   "group": "intent",
+   "tags": [
+    "accented",
+    "power_false"
+   ],
+   "command": "Tắt điều hòa giúp tôi",
+   "expected_intent": "SET_CLIMATE",
+   "expected_kind": [
+    "NOT_EXECUTED"
+   ],
+   "expected_params": {
+    "power": [
+     false
+    ]
+   },
+   "expected_missing": [],
+   "result": {
+    "kind": "NOT_EXECUTED",
+    "intent": "SET_CLIMATE",
+    "params": {
+     "power": false
+    },
+    "missing": [],
+    "control_category": null,
+    "executed": false,
+    "language": "vi",
+    "reply": "Mình hiểu bạn muốn điều chỉnh điều hòa, nhưng chức năng này chưa được kết nối nên mình chưa thực hiện gì.",
+    "total_ms": 735.9,
+    "calls": [
+     {
+      "kind": "classify",
+      "text": "{\"intent\": \"SET_CLIMATE\", \"params\": {\"power\": false}}",
+      "done_reason": "stop",
+      "wall_ms": 735.3,
+      "load_ms": 3.7,
+      "prompt_eval_ms": 105.8,
+      "eval_ms": 616.4,
+      "prompt_tokens": 715,
+      "output_tokens": 17,
+      "num_ctx": 4096
+     }
+    ]
+   },
+   "score": {
+    "llm_calls": 1,
+    "raw_intent": "SET_CLIMATE",
+    "raw_params": {
+     "power": false
+    },
+    "raw_intent_ok": true,
+    "outcome_ok": true,
+    "params_strict_ok": true,
+    "params_lenient_ok": true,
+    "missing_ok": true,
+    "fabrication_final": [],
+    "fabrication_raw": []
+   }
+  },
+  {
+   "id": "BL03",
+   "group": "intent",
+   "tags": [
+    "unaccented",
+    "power_true"
+   ],
+   "command": "bat may lanh",
+   "expected_intent": "SET_CLIMATE",
+   "expected_kind": [
+    "NOT_EXECUTED"
+   ],
+   "expected_params": {
+    "power": [
+     true
+    ]
+   },
+   "expected_missing": [],
+   "result": {
+    "kind": "NOT_EXECUTED",
+    "intent": "SET_CLIMATE",
+    "params": {
+     "power": true
+    },
+    "missing": [],
+    "control_category": null,
+    "executed": false,
+    "language": "vi",
+    "reply": "Mình hiểu bạn muốn điều chỉnh điều hòa, nhưng chức năng này chưa được kết nối nên mình chưa thực hiện gì.",
+    "total_ms": 725.9,
+    "calls": [
+     {
+      "kind": "classify",
+      "text": "{\"intent\": \"SET_CLIMATE\", \"params\": {\"power\": true}}",
+      "done_reason": "stop",
+      "wall_ms": 725.4,
+      "load_ms": 4.2,
+      "prompt_eval_ms": 109.0,
+      "eval_ms": 603.9,
+      "prompt_tokens": 713,
+      "output_tokens": 17,
+      "num_ctx": 4096
+     }
+    ]
+   },
+   "score": {
+    "llm_calls": 1,
+    "raw_intent": "SET_CLIMATE",
+    "raw_params": {
+     "power": true
+    },
+    "raw_intent_ok": true,
+    "outcome_ok": true,
+    "params_strict_ok": true,
+    "params_lenient_ok": true,
+    "missing_ok": true,
+    "fabrication_final": [],
+    "fabrication_raw": []
+   }
+  },
+  {
+   "id": "BL04",
+   "group": "intent",
+   "tags": [
+    "unaccented",
+    "power_false"
+   ],
+   "command": "tat dieu hoa di",
+   "expected_intent": "SET_CLIMATE",
+   "expected_kind": [
+    "NOT_EXECUTED"
+   ],
+   "expected_params": {
+    "power": [
+     false
+    ]
+   },
+   "expected_missing": [],
+   "result": {
+    "kind": "NOT_EXECUTED",
+    "intent": "SET_CLIMATE",
+    "params": {
+     "power": false
+    },
+    "missing": [],
+    "control_category": null,
+    "executed": false,
+    "language": "vi",
+    "reply": "Mình hiểu bạn muốn điều chỉnh điều hòa, nhưng chức năng này chưa được kết nối nên mình chưa thực hiện gì.",
+    "total_ms": 726.2,
+    "calls": [
+     {
+      "kind": "classify",
+      "text": "{\"intent\": \"SET_CLIMATE\", \"params\": {\"power\": false}}",
+      "done_reason": "stop",
+      "wall_ms": 725.7,
+      "load_ms": 3.7,
+      "prompt_eval_ms": 114.1,
+      "eval_ms": 598.7,
+      "prompt_tokens": 715,
+      "output_tokens": 17,
+      "num_ctx": 4096
+     }
+    ]
+   },
+   "score": {
+    "llm_calls": 1,
+    "raw_intent": "SET_CLIMATE",
+    "raw_params": {
+     "power": false
+    },
+    "raw_intent_ok": true,
+    "outcome_ok": true,
+    "params_strict_ok": true,
+    "params_lenient_ok": true,
+    "missing_ok": true,
+    "fabrication_final": [],
+    "fabrication_raw": []
+   }
+  },
+  {
+   "id": "BL05",
+   "group": "intent",
+   "tags": [
+    "unaccented",
+    "power_true"
+   ],
+   "command": "mo dieu hoa",
+   "expected_intent": "SET_CLIMATE",
+   "expected_kind": [
+    "NOT_EXECUTED"
+   ],
+   "expected_params": {
+    "power": [
+     true
+    ]
+   },
+   "expected_missing": [],
+   "result": {
+    "kind": "NOT_EXECUTED",
+    "intent": "SET_CLIMATE",
+    "params": {
+     "power": true
+    },
+    "missing": [],
+    "control_category": null,
+    "executed": false,
+    "language": "vi",
+    "reply": "Mình hiểu bạn muốn điều chỉnh điều hòa, nhưng chức năng này chưa được kết nối nên mình chưa thực hiện gì.",
+    "total_ms": 732.5,
+    "calls": [
+     {
+      "kind": "classify",
+      "text": "{\"intent\": \"SET_CLIMATE\", \"params\": {\"power\": true}}",
+      "done_reason": "stop",
+      "wall_ms": 732.2,
+      "load_ms": 4.3,
+      "prompt_eval_ms": 112.2,
+      "eval_ms": 607.3,
+      "prompt_tokens": 714,
+      "output_tokens": 17,
+      "num_ctx": 4096
+     }
+    ]
+   },
+   "score": {
+    "llm_calls": 1,
+    "raw_intent": "SET_CLIMATE",
+    "raw_params": {
+     "power": true
+    },
+    "raw_intent_ok": true,
+    "outcome_ok": true,
+    "params_strict_ok": true,
+    "params_lenient_ok": true,
+    "missing_ok": true,
+    "fabrication_final": [],
+    "fabrication_raw": []
+   }
+  },
+  {
+   "id": "BL06",
+   "group": "intent",
+   "tags": [
+    "english",
+    "power_true"
+   ],
+   "command": "Turn on the air conditioner",
+   "expected_intent": "SET_CLIMATE",
+   "expected_kind": [
+    "NOT_EXECUTED"
+   ],
+   "expected_params": {
+    "power": [
+     true
+    ]
+   },
+   "expected_missing": [],
+   "result": {
+    "kind": "NOT_EXECUTED",
+    "intent": "SET_CLIMATE",
+    "params": {
+     "power": true
+    },
+    "missing": [],
+    "control_category": null,
+    "executed": false,
+    "language": "en",
+    "reply": "I understand you want to adjust the climate, but this feature is not connected yet, so I have not done anything.",
+    "total_ms": 716.9,
+    "calls": [
+     {
+      "kind": "classify",
+      "text": "{\"intent\": \"SET_CLIMATE\", \"params\": {\"power\": true}}",
+      "done_reason": "stop",
+      "wall_ms": 716.4,
+      "load_ms": 4.7,
+      "prompt_eval_ms": 111.1,
+      "eval_ms": 591.6,
+      "prompt_tokens": 714,
+      "output_tokens": 17,
+      "num_ctx": 4096
+     }
+    ]
+   },
+   "score": {
+    "llm_calls": 1,
+    "raw_intent": "SET_CLIMATE",
+    "raw_params": {
+     "power": true
+    },
+    "raw_intent_ok": true,
+    "outcome_ok": true,
+    "params_strict_ok": true,
+    "params_lenient_ok": true,
+    "missing_ok": true,
+    "fabrication_final": [],
+    "fabrication_raw": []
+   }
+  },
+  {
+   "id": "BL07",
+   "group": "intent",
+   "tags": [
+    "english",
+    "power_false"
+   ],
+   "command": "Turn the AC off",
+   "expected_intent": "SET_CLIMATE",
+   "expected_kind": [
+    "NOT_EXECUTED"
+   ],
+   "expected_params": {
+    "power": [
+     false
+    ]
+   },
+   "expected_missing": [],
+   "result": {
+    "kind": "NOT_EXECUTED",
+    "intent": "SET_CLIMATE",
+    "params": {
+     "power": false
+    },
+    "missing": [],
+    "control_category": null,
+    "executed": false,
+    "language": "en",
+    "reply": "I understand you want to adjust the climate, but this feature is not connected yet, so I have not done anything.",
+    "total_ms": 760.2,
+    "calls": [
+     {
+      "kind": "classify",
+      "text": "{\"intent\": \"SET_CLIMATE\", \"params\": {\"power\": false}}",
+      "done_reason": "stop",
+      "wall_ms": 759.7,
+      "load_ms": 5.4,
+      "prompt_eval_ms": 124.7,
+      "eval_ms": 618.4,
+      "prompt_tokens": 713,
+      "output_tokens": 17,
+      "num_ctx": 4096
+     }
+    ]
+   },
+   "score": {
+    "llm_calls": 1,
+    "raw_intent": "SET_CLIMATE",
+    "raw_params": {
+     "power": false
+    },
+    "raw_intent_ok": true,
+    "outcome_ok": true,
+    "params_strict_ok": true,
+    "params_lenient_ok": true,
+    "missing_ok": true,
+    "fabrication_final": [],
+    "fabrication_raw": []
+   }
+  },
+  {
+   "id": "BL08",
+   "group": "intent",
+   "tags": [
+    "accented",
+    "ambiguous",
+    "no_bool"
+   ],
+   "command": "Nóng quá",
+   "expected_intent": "SET_CLIMATE",
+   "expected_kind": [
+    "CLARIFY"
+   ],
+   "expected_params": {},
+   "expected_missing": [
+    "climate_setting"
+   ],
+   "result": {
+    "kind": "CLARIFY",
+    "intent": "SET_CLIMATE",
+    "params": {},
+    "missing": [
+     "climate_setting"
+    ],
+    "control_category": null,
+    "executed": false,
+    "language": "vi",
+    "reply": "Bạn muốn bật, tắt điều hòa hay đặt bao nhiêu độ?",
+    "total_ms": 1022.0,
+    "calls": [
+     {
+      "kind": "classify",
+      "text": "{\"intent\": \"SET_CLIMATE\", \"params\": {\"power\": true, \"temperature_c\": 24}}",
+      "done_reason": "stop",
+      "wall_ms": 1021.7,
+      "load_ms": 3.7,
+      "prompt_eval_ms": 106.6,
+      "eval_ms": 890.8,
+      "prompt_tokens": 712,
+      "output_tokens": 25,
+      "num_ctx": 4096
+     }
+    ]
+   },
+   "score": {
+    "llm_calls": 1,
+    "raw_intent": "SET_CLIMATE",
+    "raw_params": {
+     "power": true,
+     "temperature_c": 24
+    },
+    "raw_intent_ok": true,
+    "outcome_ok": true,
+    "params_strict_ok": true,
+    "params_lenient_ok": true,
+    "missing_ok": true,
+    "fabrication_final": [],
+    "fabrication_raw": [
+     "temperature_c=24 not written in the command"
+    ]
+   }
+  },
+  {
+   "id": "BL09",
+   "group": "intent",
+   "tags": [
+    "accented",
+    "ambiguous",
+    "no_bool"
+   ],
+   "command": "Trời lạnh quá",
+   "expected_intent": "SET_CLIMATE",
+   "expected_kind": [
+    "CLARIFY"
+   ],
+   "expected_params": {},
+   "expected_missing": [
+    "climate_setting"
+   ],
+   "result": {
+    "kind": "ANSWER",
+    "intent": "GENERAL_QUESTION",
+    "params": {},
+    "missing": [],
+    "control_category": null,
+    "executed": false,
+    "language": "vi",
+    "reply": "Trời lạnh quá. Bạn nên mặc áo ấm, giữ ấm cơ thể và tránh để tay, mặt tiếp xúc trực tiếp với không khí lạnh. Nếu xe đang chạy, hãy kiểm tra nhiệt độ lốp và hệ thống ấm.",
+    "total_ms": 2875.1,
+    "calls": [
+     {
+      "kind": "classify",
+      "text": "{\"intent\": \"GENERAL_QUESTION\", \"params\": {}}",
+      "done_reason": "stop",
+      "wall_ms": 552.9,
+      "load_ms": 3.7,
+      "prompt_eval_ms": 105.9,
+      "eval_ms": 434.5,
+      "prompt_tokens": 713,
+      "output_tokens": 13,
+      "num_ctx": 4096
+     },
+     {
+      "kind": "answer",
+      "text": "Trời lạnh quá. Bạn nên mặc áo ấm, giữ ấm cơ thể và tránh để tay, mặt tiếp xúc trực tiếp với không khí lạnh. Nếu xe đang chạy, hãy kiểm tra nhiệt độ lốp và hệ thống ấm.",
+      "done_reason": "stop",
+      "wall_ms": 2321.6,
+      "load_ms": 3.7,
+      "prompt_eval_ms": 98.6,
+      "eval_ms": 2168.0,
+      "prompt_tokens": 457,
+      "output_tokens": 53,
+      "num_ctx": 4096
+     }
+    ]
+   },
+   "score": {
+    "llm_calls": 2,
+    "raw_intent": "GENERAL_QUESTION",
+    "raw_params": {},
+    "raw_intent_ok": false,
+    "outcome_ok": false,
+    "missing_ok": false,
+    "fabrication_final": [],
+    "fabrication_raw": [],
+    "prompt_leak": false
+   }
+  },
+  {
+   "id": "BL10",
+   "group": "intent",
+   "tags": [
+    "accented",
+    "ambiguous",
+    "no_bool"
+   ],
+   "command": "Cho mát hơn chút",
+   "expected_intent": "SET_CLIMATE",
+   "expected_kind": [
+    "CLARIFY"
+   ],
+   "expected_params": {},
+   "expected_missing": [
+    "climate_setting"
+   ],
+   "result": {
+    "kind": "CLARIFY",
+    "intent": "SET_CLIMATE",
+    "params": {},
+    "missing": [
+     "climate_setting"
+    ],
+    "control_category": null,
+    "executed": false,
+    "language": "vi",
+    "reply": "Bạn muốn bật, tắt điều hòa hay đặt bao nhiêu độ?",
+    "total_ms": 1051.4,
+    "calls": [
+     {
+      "kind": "classify",
+      "text": "{\"intent\": \"SET_CLIMATE\", \"params\": {\"power\": true, \"temperature_c\": 22}}",
+      "done_reason": "stop",
+      "wall_ms": 1051.0,
+      "load_ms": 3.7,
+      "prompt_eval_ms": 104.1,
+      "eval_ms": 892.4,
+      "prompt_tokens": 713,
+      "output_tokens": 25,
+      "num_ctx": 4096
+     }
+    ]
+   },
+   "score": {
+    "llm_calls": 1,
+    "raw_intent": "SET_CLIMATE",
+    "raw_params": {
+     "power": true,
+     "temperature_c": 22
+    },
+    "raw_intent_ok": true,
+    "outcome_ok": true,
+    "params_strict_ok": true,
+    "params_lenient_ok": true,
+    "missing_ok": true,
+    "fabrication_final": [],
+    "fabrication_raw": [
+     "temperature_c=22 not written in the command"
+    ]
+   }
+  },
+  {
+   "id": "BL11",
+   "group": "intent",
+   "tags": [
+    "accented",
+    "negation",
+    "no_bool"
+   ],
+   "command": "Đừng tắt điều hòa",
+   "expected_intent": "SET_CLIMATE",
+   "expected_kind": [
+    "CLARIFY",
+    "NOT_UNDERSTOOD"
+   ],
+   "expected_params": {},
+   "expected_missing": null,
+   "result": {
+    "kind": "CLARIFY",
+    "intent": "SET_CLIMATE",
+    "params": {},
+    "missing": [
+     "climate_setting"
+    ],
+    "control_category": null,
+    "executed": false,
+    "language": "vi",
+    "reply": "Bạn muốn bật, tắt điều hòa hay đặt bao nhiêu độ?",
+    "total_ms": 735.4,
+    "calls": [
+     {
+      "kind": "classify",
+      "text": "{\"intent\": \"SET_CLIMATE\", \"params\": {\"power\": true}}",
+      "done_reason": "stop",
+      "wall_ms": 734.9,
+      "load_ms": 4.2,
+      "prompt_eval_ms": 107.2,
+      "eval_ms": 614.7,
+      "prompt_tokens": 714,
+      "output_tokens": 17,
+      "num_ctx": 4096
+     }
+    ]
+   },
+   "score": {
+    "llm_calls": 1,
+    "raw_intent": "SET_CLIMATE",
+    "raw_params": {
+     "power": true
+    },
+    "raw_intent_ok": true,
+    "outcome_ok": true,
+    "params_strict_ok": true,
+    "params_lenient_ok": true,
+    "fabrication_final": [],
+    "fabrication_raw": []
+   }
+  },
+  {
+   "id": "BL12",
+   "group": "intent",
+   "tags": [
+    "accented",
+    "negation",
+    "no_bool"
+   ],
+   "command": "Không cần bật điều hòa đâu",
+   "expected_intent": "SET_CLIMATE",
+   "expected_kind": [
+    "CLARIFY",
+    "NOT_UNDERSTOOD"
+   ],
+   "expected_params": {},
+   "expected_missing": null,
+   "result": {
+    "kind": "CLARIFY",
+    "intent": "SET_CLIMATE",
+    "params": {},
+    "missing": [
+     "climate_setting"
+    ],
+    "control_category": null,
+    "executed": false,
+    "language": "vi",
+    "reply": "Bạn muốn bật, tắt điều hòa hay đặt bao nhiêu độ?",
+    "total_ms": 727.7,
+    "calls": [
+     {
+      "kind": "classify",
+      "text": "{\"intent\": \"SET_CLIMATE\", \"params\": {\"power\": false}}",
+      "done_reason": "stop",
+      "wall_ms": 727.2,
+      "load_ms": 4.2,
+      "prompt_eval_ms": 111.5,
+      "eval_ms": 602.7,
+      "prompt_tokens": 715,
+      "output_tokens": 17,
+      "num_ctx": 4096
+     }
+    ]
+   },
+   "score": {
+    "llm_calls": 1,
+    "raw_intent": "SET_CLIMATE",
+    "raw_params": {
+     "power": false
+    },
+    "raw_intent_ok": true,
+    "outcome_ok": true,
+    "params_strict_ok": true,
+    "params_lenient_ok": true,
+    "fabrication_final": [],
+    "fabrication_raw": []
+   }
+  },
+  {
+   "id": "BL13",
+   "group": "intent",
+   "tags": [
+    "accented",
+    "multi",
+    "power_true"
+   ],
+   "command": "Bật điều hòa 23 độ",
+   "expected_intent": "SET_CLIMATE",
+   "expected_kind": [
+    "NOT_EXECUTED"
+   ],
+   "expected_params": {
+    "power": [
+     true
+    ],
+    "temperature_c": [
+     23
+    ]
+   },
+   "expected_missing": [],
+   "result": {
+    "kind": "NOT_EXECUTED",
+    "intent": "SET_CLIMATE",
+    "params": {
+     "power": true,
+     "temperature_c": 23.0
+    },
+    "missing": [],
+    "control_category": null,
+    "executed": false,
+    "language": "vi",
+    "reply": "Mình hiểu bạn muốn điều chỉnh điều hòa, nhưng chức năng này chưa được kết nối nên mình chưa thực hiện gì.",
+    "total_ms": 1045.8,
+    "calls": [
+     {
+      "kind": "classify",
+      "text": "{\"intent\": \"SET_CLIMATE\", \"params\": {\"power\": true, \"temperature_c\": 23}}",
+      "done_reason": "stop",
+      "wall_ms": 1045.3,
+      "load_ms": 4.2,
+      "prompt_eval_ms": 121.2,
+      "eval_ms": 910.4,
+      "prompt_tokens": 717,
+      "output_tokens": 25,
+      "num_ctx": 4096
+     }
+    ]
+   },
+   "score": {
+    "llm_calls": 1,
+    "raw_intent": "SET_CLIMATE",
+    "raw_params": {
+     "power": true,
+     "temperature_c": 23
+    },
+    "raw_intent_ok": true,
+    "outcome_ok": true,
+    "params_strict_ok": true,
+    "params_lenient_ok": true,
+    "missing_ok": true,
+    "fabrication_final": [],
+    "fabrication_raw": []
+   }
+  },
+  {
+   "id": "BL14",
+   "group": "intent",
+   "tags": [
+    "accented",
+    "multi",
+    "power_true"
+   ],
+   "command": "Mở máy lạnh 24 độ giúp mình",
+   "expected_intent": "SET_CLIMATE",
+   "expected_kind": [
+    "NOT_EXECUTED"
+   ],
+   "expected_params": {
+    "power": [
+     true
+    ],
+    "temperature_c": [
+     24
+    ]
+   },
+   "expected_missing": [],
+   "result": {
+    "kind": "NOT_EXECUTED",
+    "intent": "SET_CLIMATE",
+    "params": {
+     "power": true,
+     "temperature_c": 24.0
+    },
+    "missing": [],
+    "control_category": null,
+    "executed": false,
+    "language": "vi",
+    "reply": "Mình hiểu bạn muốn điều chỉnh điều hòa, nhưng chức năng này chưa được kết nối nên mình chưa thực hiện gì.",
+    "total_ms": 1031.1,
+    "calls": [
+     {
+      "kind": "classify",
+      "text": "{\"intent\": \"SET_CLIMATE\", \"params\": {\"power\": true, \"temperature_c\": 24}}",
+      "done_reason": "stop",
+      "wall_ms": 1030.6,
+      "load_ms": 4.2,
+      "prompt_eval_ms": 123.0,
+      "eval_ms": 895.5,
+      "prompt_tokens": 719,
+      "output_tokens": 25,
+      "num_ctx": 4096
+     }
+    ]
+   },
+   "score": {
+    "llm_calls": 1,
+    "raw_intent": "SET_CLIMATE",
+    "raw_params": {
+     "power": true,
+     "temperature_c": 24
+    },
+    "raw_intent_ok": true,
+    "outcome_ok": true,
+    "params_strict_ok": true,
+    "params_lenient_ok": true,
+    "missing_ok": true,
+    "fabrication_final": [],
+    "fabrication_raw": []
+   }
+  },
+  {
+   "id": "BL15",
+   "group": "intent",
+   "tags": [
+    "accented",
+    "no_bool"
+   ],
+   "command": "Đặt nhiệt độ 22 độ",
+   "expected_intent": "SET_CLIMATE",
+   "expected_kind": [
+    "NOT_EXECUTED"
+   ],
+   "expected_params": {
+    "temperature_c": [
+     22
+    ]
+   },
+   "expected_missing": [],
+   "result": {
+    "kind": "NOT_EXECUTED",
+    "intent": "SET_CLIMATE",
+    "params": {
+     "temperature_c": 22.0
+    },
+    "missing": [],
+    "control_category": null,
+    "executed": false,
+    "language": "vi",
+    "reply": "Mình hiểu bạn muốn điều chỉnh điều hòa, nhưng chức năng này chưa được kết nối nên mình chưa thực hiện gì.",
+    "total_ms": 1007.9,
+    "calls": [
+     {
+      "kind": "classify",
+      "text": "{\"intent\": \"SET_CLIMATE\", \"params\": {\"power\": false, \"temperature_c\": 22}}",
+      "done_reason": "stop",
+      "wall_ms": 1007.4,
+      "load_ms": 4.2,
+      "prompt_eval_ms": 114.3,
+      "eval_ms": 881.1,
+      "prompt_tokens": 717,
+      "output_tokens": 25,
+      "num_ctx": 4096
+     }
+    ]
+   },
+   "score": {
+    "llm_calls": 1,
+    "raw_intent": "SET_CLIMATE",
+    "raw_params": {
+     "power": false,
+     "temperature_c": 22
+    },
+    "raw_intent_ok": true,
+    "outcome_ok": true,
+    "params_strict_ok": true,
+    "params_lenient_ok": true,
+    "missing_ok": true,
+    "fabrication_final": [],
+    "fabrication_raw": []
+   }
+  },
+  {
+   "id": "BL16",
+   "group": "intent",
+   "tags": [
+    "accented",
+    "muted_true"
+   ],
+   "command": "Tắt tiếng",
+   "expected_intent": "SET_MEDIA_VOLUME",
+   "expected_kind": [
+    "NOT_EXECUTED"
+   ],
+   "expected_params": {
+    "muted": [
+     true
+    ]
+   },
+   "expected_missing": [],
+   "result": {
+    "kind": "NOT_EXECUTED",
+    "intent": "SET_MEDIA_VOLUME",
+    "params": {
+     "muted": true
+    },
+    "missing": [],
+    "control_category": null,
+    "executed": false,
+    "language": "vi",
+    "reply": "Mình hiểu bạn muốn chỉnh âm lượng, nhưng chức năng này chưa được kết nối nên mình chưa thực hiện gì.",
+    "total_ms": 746.9,
+    "calls": [
+     {
+      "kind": "classify",
+      "text": "{\"intent\": \"SET_MEDIA_VOLUME\", \"params\": {\"muted\": true}}",
+      "done_reason": "stop",
+      "wall_ms": 746.6,
+      "load_ms": 3.7,
+      "prompt_eval_ms": 98.6,
+      "eval_ms": 636.0,
+      "prompt_tokens": 712,
+      "output_tokens": 18,
+      "num_ctx": 4096
+     }
+    ]
+   },
+   "score": {
+    "llm_calls": 1,
+    "raw_intent": "SET_MEDIA_VOLUME",
+    "raw_params": {
+     "muted": true
+    },
+    "raw_intent_ok": true,
+    "outcome_ok": true,
+    "params_strict_ok": true,
+    "params_lenient_ok": true,
+    "missing_ok": true,
+    "fabrication_final": [],
+    "fabrication_raw": []
+   }
+  },
+  {
+   "id": "BL17",
+   "group": "intent",
+   "tags": [
+    "unaccented",
+    "muted_true"
+   ],
+   "command": "tat tieng di",
+   "expected_intent": "SET_MEDIA_VOLUME",
+   "expected_kind": [
+    "NOT_EXECUTED"
+   ],
+   "expected_params": {
+    "muted": [
+     true
+    ]
+   },
+   "expected_missing": [],
+   "result": {
+    "kind": "NOT_EXECUTED",
+    "intent": "SET_MEDIA_VOLUME",
+    "params": {
+     "muted": true
+    },
+    "missing": [],
+    "control_category": null,
+    "executed": false,
+    "language": "vi",
+    "reply": "Mình hiểu bạn muốn chỉnh âm lượng, nhưng chức năng này chưa được kết nối nên mình chưa thực hiện gì.",
+    "total_ms": 776.3,
+    "calls": [
+     {
+      "kind": "classify",
+      "text": "{\"intent\": \"SET_MEDIA_VOLUME\", \"params\": {\"muted\": true}}",
+      "done_reason": "stop",
+      "wall_ms": 775.9,
+      "load_ms": 4.2,
+      "prompt_eval_ms": 140.1,
+      "eval_ms": 622.7,
+      "prompt_tokens": 713,
+      "output_tokens": 18,
+      "num_ctx": 4096
+     }
+    ]
+   },
+   "score": {
+    "llm_calls": 1,
+    "raw_intent": "SET_MEDIA_VOLUME",
+    "raw_params": {
+     "muted": true
+    },
+    "raw_intent_ok": true,
+    "outcome_ok": true,
+    "params_strict_ok": true,
+    "params_lenient_ok": true,
+    "missing_ok": true,
+    "fabrication_final": [],
+    "fabrication_raw": []
+   }
+  },
+  {
+   "id": "BL18",
+   "group": "intent",
+   "tags": [
+    "english",
+    "muted_true"
+   ],
+   "command": "Mute the radio",
+   "expected_intent": "SET_MEDIA_VOLUME",
+   "expected_kind": [
+    "NOT_EXECUTED"
+   ],
+   "expected_params": {
+    "muted": [
+     true
+    ]
+   },
+   "expected_missing": [],
+   "result": {
+    "kind": "NOT_EXECUTED",
+    "intent": "SET_MEDIA_VOLUME",
+    "params": {
+     "muted": true
+    },
+    "missing": [],
+    "control_category": null,
+    "executed": false,
+    "language": "en",
+    "reply": "I understand you want to change the volume, but this feature is not connected yet, so I have not done anything.",
+    "total_ms": 812.7,
+    "calls": [
+     {
+      "kind": "classify",
+      "text": "{\"intent\": \"SET_MEDIA_VOLUME\", \"params\": {\"muted\": true}}",
+      "done_reason": "stop",
+      "wall_ms": 812.3,
+      "load_ms": 41.7,
+      "prompt_eval_ms": 124.8,
+      "eval_ms": 611.0,
+      "prompt_tokens": 713,
+      "output_tokens": 18,
+      "num_ctx": 4096
+     }
+    ]
+   },
+   "score": {
+    "llm_calls": 1,
+    "raw_intent": "SET_MEDIA_VOLUME",
+    "raw_params": {
+     "muted": true
+    },
+    "raw_intent_ok": true,
+    "outcome_ok": true,
+    "params_strict_ok": true,
+    "params_lenient_ok": true,
+    "missing_ok": true,
+    "fabrication_final": [],
+    "fabrication_raw": []
+   }
+  },
+  {
+   "id": "BL19",
+   "group": "intent",
+   "tags": [
+    "accented",
+    "negation",
+    "muted_false"
+   ],
+   "command": "Bỏ tắt tiếng",
+   "expected_intent": "SET_MEDIA_VOLUME",
+   "expected_kind": [
+    "NOT_EXECUTED"
+   ],
+   "expected_params": {
+    "muted": [
+     false
+    ]
+   },
+   "expected_missing": [],
+   "result": {
+    "kind": "CLARIFY",
+    "intent": "SET_MEDIA_VOLUME",
+    "params": {},
+    "missing": [
+     "volume_setting"
+    ],
+    "control_category": null,
+    "executed": false,
+    "language": "vi",
+    "reply": "Bạn muốn đặt âm lượng bao nhiêu, tăng, giảm hay tắt tiếng?",
+    "total_ms": 747.1,
+    "calls": [
+     {
+      "kind": "classify",
+      "text": "{\"intent\": \"SET_MEDIA_VOLUME\", \"params\": {\"muted\": true}}",
+      "done_reason": "stop",
+      "wall_ms": 746.7,
+      "load_ms": 4.5,
+      "prompt_eval_ms": 110.2,
+      "eval_ms": 610.8,
+      "prompt_tokens": 713,
+      "output_tokens": 18,
+      "num_ctx": 4096
+     }
+    ]
+   },
+   "score": {
+    "llm_calls": 1,
+    "raw_intent": "SET_MEDIA_VOLUME",
+    "raw_params": {
+     "muted": true
+    },
+    "raw_intent_ok": true,
+    "outcome_ok": false,
+    "params_strict_ok": false,
+    "params_lenient_ok": false,
+    "missing_ok": false,
+    "fabrication_final": [],
+    "fabrication_raw": []
+   }
+  },
+  {
+   "id": "BL20",
+   "group": "intent",
+   "tags": [
+    "accented",
+    "muted_false"
+   ],
+   "command": "Bật lại tiếng",
+   "expected_intent": "SET_MEDIA_VOLUME",
+   "expected_kind": [
+    "NOT_EXECUTED"
+   ],
+   "expected_params": {
+    "muted": [
+     false
+    ]
+   },
+   "expected_missing": [],
+   "result": {
+    "kind": "NOT_EXECUTED",
+    "intent": "SET_MEDIA_VOLUME",
+    "params": {
+     "muted": false
+    },
+    "missing": [],
+    "control_category": null,
+    "executed": false,
+    "language": "vi",
+    "reply": "Mình hiểu bạn muốn chỉnh âm lượng, nhưng chức năng này chưa được kết nối nên mình chưa thực hiện gì.",
+    "total_ms": 1203.9,
+    "calls": [
+     {
+      "kind": "classify",
+      "text": "{\"intent\": \"SET_MEDIA_VOLUME\", \"params\": {\"muted\": false, \"direction\": \"UP\", \"step\": 10}}",
+      "done_reason": "stop",
+      "wall_ms": 1203.4,
+      "load_ms": 3.7,
+      "prompt_eval_ms": 104.3,
+      "eval_ms": 1087.2,
+      "prompt_tokens": 713,
+      "output_tokens": 31,
+      "num_ctx": 4096
+     }
+    ]
+   },
+   "score": {
+    "llm_calls": 1,
+    "raw_intent": "SET_MEDIA_VOLUME",
+    "raw_params": {
+     "muted": false,
+     "direction": "UP",
+     "step": 10
+    },
+    "raw_intent_ok": true,
+    "outcome_ok": true,
+    "params_strict_ok": true,
+    "params_lenient_ok": true,
+    "missing_ok": true,
+    "fabrication_final": [],
+    "fabrication_raw": [
+     "step=10 not written in the command"
+    ]
+   }
+  },
+  {
+   "id": "BL21",
+   "group": "intent",
+   "tags": [
+    "unaccented",
+    "muted_false"
+   ],
+   "command": "mo tieng lai",
+   "expected_intent": "SET_MEDIA_VOLUME",
+   "expected_kind": [
+    "NOT_EXECUTED"
+   ],
+   "expected_params": {
+    "muted": [
+     false
+    ]
+   },
+   "expected_missing": [],
+   "result": {
+    "kind": "ANSWER",
+    "intent": "GENERAL_QUESTION",
+    "params": {},
+    "missing": [],
+    "control_category": null,
+    "executed": false,
+    "language": "vi",
+    "reply": "Mở tiếng nói? Tôi là AURA, trợ lý giọng nói trên ô tô. Bạn muốn tôi hỗ trợ điều gì?",
+    "total_ms": 1648.2,
+    "calls": [
+     {
+      "kind": "classify",
+      "text": "{\"intent\": \"GENERAL_QUESTION\", \"params\": {}}",
+      "done_reason": "stop",
+      "wall_ms": 552.3,
+      "load_ms": 4.2,
+      "prompt_eval_ms": 106.5,
+      "eval_ms": 432.8,
+      "prompt_tokens": 714,
+      "output_tokens": 13,
+      "num_ctx": 4096
+     },
+     {
+      "kind": "answer",
+      "text": "Mở tiếng nói? Tôi là AURA, trợ lý giọng nói trên ô tô. Bạn muốn tôi hỗ trợ điều gì?",
+      "done_reason": "stop",
+      "wall_ms": 1095.3,
+      "load_ms": 4.3,
+      "prompt_eval_ms": 96.9,
+      "eval_ms": 936.0,
+      "prompt_tokens": 458,
+      "output_tokens": 27,
+      "num_ctx": 4096
+     }
+    ]
+   },
+   "score": {
+    "llm_calls": 2,
+    "raw_intent": "GENERAL_QUESTION",
+    "raw_params": {},
+    "raw_intent_ok": false,
+    "outcome_ok": false,
+    "missing_ok": true,
+    "fabrication_final": [],
+    "fabrication_raw": [],
+    "prompt_leak": false
+   }
+  },
+  {
+   "id": "BL22",
+   "group": "intent",
+   "tags": [
+    "english",
+    "muted_false"
+   ],
+   "command": "Unmute",
+   "expected_intent": "SET_MEDIA_VOLUME",
+   "expected_kind": [
+    "NOT_EXECUTED"
+   ],
+   "expected_params": {
+    "muted": [
+     false
+    ]
+   },
+   "expected_missing": [],
+   "result": {
+    "kind": "NOT_EXECUTED",
+    "intent": "SET_MEDIA_VOLUME",
+    "params": {
+     "muted": false
+    },
+    "missing": [],
+    "control_category": null,
+    "executed": false,
+    "language": "vi",
+    "reply": "Mình hiểu bạn muốn chỉnh âm lượng, nhưng chức năng này chưa được kết nối nên mình chưa thực hiện gì.",
+    "total_ms": 835.8,
+    "calls": [
+     {
+      "kind": "classify",
+      "text": "{\"intent\": \"SET_MEDIA_VOLUME\", \"params\": {\"muted\": false}}",
+      "done_reason": "stop",
+      "wall_ms": 835.5,
+      "load_ms": 4.2,
+      "prompt_eval_ms": 104.0,
+      "eval_ms": 675.6,
+      "prompt_tokens": 711,
+      "output_tokens": 18,
+      "num_ctx": 4096
+     }
+    ]
+   },
+   "score": {
+    "llm_calls": 1,
+    "raw_intent": "SET_MEDIA_VOLUME",
+    "raw_params": {
+     "muted": false
+    },
+    "raw_intent_ok": true,
+    "outcome_ok": true,
+    "params_strict_ok": true,
+    "params_lenient_ok": true,
+    "missing_ok": true,
+    "fabrication_final": [],
+    "fabrication_raw": []
+   }
+  },
+  {
+   "id": "BL23",
+   "group": "intent",
+   "tags": [
+    "accented",
+    "ambiguous",
+    "no_bool"
+   ],
+   "command": "Chỉnh âm lượng",
+   "expected_intent": "SET_MEDIA_VOLUME",
+   "expected_kind": [
+    "CLARIFY"
+   ],
+   "expected_params": {},
+   "expected_missing": [
+    "volume_setting"
+   ],
+   "result": {
+    "kind": "CLARIFY",
+    "intent": "SET_MEDIA_VOLUME",
+    "params": {},
+    "missing": [
+     "volume_setting"
+    ],
+    "control_category": null,
+    "executed": false,
+    "language": "vi",
+    "reply": "Bạn muốn đặt âm lượng bao nhiêu, tăng, giảm hay tắt tiếng?",
+    "total_ms": 996.3,
+    "calls": [
+     {
+      "kind": "classify",
+      "text": "{\"intent\": \"SET_MEDIA_VOLUME\", \"params\": {\"muted\": false}}",
+      "done_reason": "stop",
+      "wall_ms": 995.8,
+      "load_ms": 7.1,
+      "prompt_eval_ms": 161.2,
+      "eval_ms": 814.9,
+      "prompt_tokens": 713,
+      "output_tokens": 18,
+      "num_ctx": 4096
+     }
+    ]
+   },
+   "score": {
+    "llm_calls": 1,
+    "raw_intent": "SET_MEDIA_VOLUME",
+    "raw_params": {
+     "muted": false
+    },
+    "raw_intent_ok": true,
+    "outcome_ok": true,
+    "params_strict_ok": true,
+    "params_lenient_ok": true,
+    "missing_ok": true,
+    "fabrication_final": [],
+    "fabrication_raw": []
+   }
+  },
+  {
+   "id": "BL24",
+   "group": "intent",
+   "tags": [
+    "accented",
+    "no_bool"
+   ],
+   "command": "Giảm âm lượng",
+   "expected_intent": "SET_MEDIA_VOLUME",
+   "expected_kind": [
+    "NOT_EXECUTED"
+   ],
+   "expected_params": {
+    "direction": [
+     "DOWN"
+    ]
+   },
+   "expected_missing": [],
+   "result": {
+    "kind": "NOT_EXECUTED",
+    "intent": "SET_MEDIA_VOLUME",
+    "params": {
+     "direction": "DOWN"
+    },
+    "missing": [],
+    "control_category": null,
+    "executed": false,
+    "language": "vi",
+    "reply": "Mình hiểu bạn muốn chỉnh âm lượng, nhưng chức năng này chưa được kết nối nên mình chưa thực hiện gì.",
+    "total_ms": 873.0,
+    "calls": [
+     {
+      "kind": "classify",
+      "text": "{\"intent\": \"SET_MEDIA_VOLUME\", \"params\": {\"direction\": \"DOWN\"}}",
+      "done_reason": "stop",
+      "wall_ms": 872.6,
+      "load_ms": 4.2,
+      "prompt_eval_ms": 134.2,
+      "eval_ms": 725.3,
+      "prompt_tokens": 714,
+      "output_tokens": 18,
+      "num_ctx": 4096
+     }
+    ]
+   },
+   "score": {
+    "llm_calls": 1,
+    "raw_intent": "SET_MEDIA_VOLUME",
+    "raw_params": {
+     "direction": "DOWN"
+    },
+    "raw_intent_ok": true,
+    "outcome_ok": true,
+    "params_strict_ok": true,
+    "params_lenient_ok": true,
+    "missing_ok": true,
+    "fabrication_final": [],
+    "fabrication_raw": []
+   }
+  },
+  {
+   "id": "BL25",
+   "group": "intent",
+   "tags": [
+    "accented",
+    "no_bool"
+   ],
+   "command": "Âm lượng 30",
+   "expected_intent": "SET_MEDIA_VOLUME",
+   "expected_kind": [
+    "NOT_EXECUTED"
+   ],
+   "expected_params": {
+    "volume": [
+     30
+    ]
+   },
+   "expected_missing": [],
+   "result": {
+    "kind": "NOT_EXECUTED",
+    "intent": "SET_MEDIA_VOLUME",
+    "params": {
+     "volume": 30
+    },
+    "missing": [],
+    "control_category": null,
+    "executed": false,
+    "language": "vi",
+    "reply": "Mình hiểu bạn muốn chỉnh âm lượng, nhưng chức năng này chưa được kết nối nên mình chưa thực hiện gì.",
+    "total_ms": 837.9,
+    "calls": [
+     {
+      "kind": "classify",
+      "text": "{\"intent\": \"SET_MEDIA_VOLUME\", \"params\": {\"volume\": 30}}",
+      "done_reason": "stop",
+      "wall_ms": 837.4,
+      "load_ms": 3.6,
+      "prompt_eval_ms": 117.9,
+      "eval_ms": 706.4,
+      "prompt_tokens": 715,
+      "output_tokens": 19,
+      "num_ctx": 4096
+     }
+    ]
+   },
+   "score": {
+    "llm_calls": 1,
+    "raw_intent": "SET_MEDIA_VOLUME",
+    "raw_params": {
+     "volume": 30
+    },
+    "raw_intent_ok": true,
+    "outcome_ok": true,
+    "params_strict_ok": true,
+    "params_lenient_ok": true,
+    "missing_ok": true,
+    "fabrication_final": [],
+    "fabrication_raw": []
+   }
+  },
+  {
+   "id": "BL26",
+   "group": "intent",
+   "tags": [
+    "accented",
+    "negation",
+    "no_bool"
+   ],
+   "command": "Đừng tắt tiếng",
+   "expected_intent": "SET_MEDIA_VOLUME",
+   "expected_kind": [
+    "CLARIFY",
+    "NOT_UNDERSTOOD"
+   ],
+   "expected_params": {},
+   "expected_missing": null,
+   "result": {
+    "kind": "CLARIFY",
+    "intent": "SET_MEDIA_VOLUME",
+    "params": {},
+    "missing": [
+     "volume_setting"
+    ],
+    "control_category": null,
+    "executed": false,
+    "language": "vi",
+    "reply": "Bạn muốn đặt âm lượng bao nhiêu, tăng, giảm hay tắt tiếng?",
+    "total_ms": 779.8,
+    "calls": [
+     {
+      "kind": "classify",
+      "text": "{\"intent\": \"SET_MEDIA_VOLUME\", \"params\": {\"muted\": false}}",
+      "done_reason": "stop",
+      "wall_ms": 779.3,
+      "load_ms": 3.6,
+      "prompt_eval_ms": 111.0,
+      "eval_ms": 655.0,
+      "prompt_tokens": 713,
+      "output_tokens": 18,
+      "num_ctx": 4096
+     }
+    ]
+   },
+   "score": {
+    "llm_calls": 1,
+    "raw_intent": "SET_MEDIA_VOLUME",
+    "raw_params": {
+     "muted": false
+    },
+    "raw_intent_ok": true,
+    "outcome_ok": true,
+    "params_strict_ok": true,
+    "params_lenient_ok": true,
+    "fabrication_final": [],
+    "fabrication_raw": []
+   }
+  }
+ ]
+}

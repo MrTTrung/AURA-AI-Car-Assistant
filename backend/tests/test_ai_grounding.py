@@ -6,16 +6,21 @@ import pytest
 
 from app.ai.grounding import (
     BOOLEAN_PARAMS,
+    CHOICE_PARAMS,
     NUMERIC_PARAM_KIND,
     boolean_evidence,
+    direction_evidence,
     numbers_in_command,
+    stated_conflicts,
     ungrounded_booleans,
+    ungrounded_choices,
     ungrounded_numbers,
     ungrounded_params,
 )
 from app.ai.intent import (
     INTENT_SPECS,
     BoolParam,
+    ChoiceParam,
     Intent,
     IntentStatus,
     numeric_params,
@@ -242,3 +247,86 @@ def test_boolean_rule_does_not_change_number_grounding() -> None:
     assert ungrounded_params({"temperature_c": 30.0}, "Đặt nhiệt độ 40 độ") == {"temperature_c"}
     assert ungrounded_params({"volume": 22}, "Nhiệt độ 22 độ, âm lượng 50") == {"volume"}
     assert ungrounded_params({"direction": "DOWN", "step": 1}, "giam am luong") == {"step"}
+
+
+# ==================================== Task 5.1.1: volume direction and stated conflicts
+def test_every_choice_parameter_of_a_setting_is_grounded() -> None:
+    # Vehicle settings only; SAVE_FAVORITE_PLACE.label is not in scope of B-04.
+    every = {
+        name
+        for intent in (Intent.SET_CLIMATE, Intent.SET_MEDIA_VOLUME)
+        for name, param in INTENT_SPECS[intent].params.items()
+        if isinstance(param, ChoiceParam)
+    }
+    assert every == set(CHOICE_PARAMS) == {"direction"}
+
+
+@pytest.mark.parametrize(
+    ("command", "stated"),
+    [
+        ("Tăng âm lượng.", {"UP"}),
+        ("Tăng âm lượng lên 20.", {"UP"}),
+        ("Tăng âm lượng thêm 5", {"UP"}),
+        ("Vặn to lên", {"UP"}),
+        ("Cho nhạc to hơn", {"UP"}),
+        ("Turn the volume up", {"UP"}),
+        ("louder please", {"UP"}),
+        ("Giảm âm lượng.", {"DOWN"}),
+        ("giam am luong", {"DOWN"}),
+        ("Giảm âm lượng xuống 10.", {"DOWN"}),
+        ("nho tieng xuong mot chut", {"DOWN"}),
+        ("Nhỏ lại chút", {"DOWN"}),
+        ("Turn the volume down by 3", {"DOWN"}),
+        # Nothing stated.
+        ("Phát bài Lạc Trôi.", set()),
+        ("Đặt âm lượng 30.", set()),
+        ("Set the volume to 30", set()),
+        ("Cho âm lượng về 0", set()),
+        ("Chỉnh âm lượng", set()),
+        ("Đừng tăng âm lượng", set()),  # negated
+        ("Tăng nhiệt độ", set()),  # a climate direction, not a volume one
+        # Both ways: ambiguous.
+        ("Tăng rồi giảm âm lượng", {"UP", "DOWN"}),
+    ],
+)
+def test_direction_evidence(command: str, stated: set[str]) -> None:
+    assert direction_evidence(command) == stated
+
+
+@pytest.mark.parametrize(
+    ("params", "command", "bad"),
+    [
+        ({"direction": "UP"}, "Tăng âm lượng", set()),
+        ({"direction": "DOWN"}, "Tăng âm lượng", {"direction"}),  # the wrong way
+        ({"direction": "UP"}, "Phát bài Lạc Trôi", {"direction"}),  # invented
+        ({"direction": "UP"}, "Tăng rồi giảm âm lượng", {"direction"}),  # ambiguous
+        ({"direction": "UP", "step": 20}, "Tăng âm lượng lên 20", set()),
+        ({"volume": 30}, "Đặt âm lượng 30", set()),  # numbers are not choices
+    ],
+)
+def test_ungrounded_choices(params: dict[str, Any], command: str, bad: set[str]) -> None:
+    assert ungrounded_choices(params, command) == bad
+    assert bad <= ungrounded_params(params, command)
+
+
+@pytest.mark.parametrize(
+    ("command", "stated"),
+    [
+        ("Tắt điều hòa và đặt điều hòa bật.", {"power"}),
+        ("tat dieu hoa va dat dieu hoa bat", {"power"}),
+        ("Tắt điều hòa rồi bật điều hòa", {"power"}),
+        ("Tắt máy lạnh, bật máy lạnh", {"power"}),
+        ("Turn off the AC and turn it on", {"power"}),
+        ("Tắt tiếng rồi bật tiếng lại", {"muted"}),
+        # One way only, or not about the climate: no conflict.
+        ("Tắt điều hòa.", set()),
+        ("Bật điều hòa.", set()),
+        ("Đặt điều hòa 22 độ.", set()),
+        ("Nóng quá.", set()),
+        ("Tắt đèn rồi bật quạt", set()),
+        ("Tắt điều hòa rồi bật nhạc", set()),
+        ("Đừng tắt điều hòa, bật nó lên", set()),
+    ],
+)
+def test_stated_conflicts(command: str, stated: set[str]) -> None:
+    assert stated_conflicts(command) == stated

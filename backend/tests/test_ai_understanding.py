@@ -135,3 +135,20 @@ def test_b04_command_is_passed_so_unsaid_values_are_removed() -> None:
     assert result.intent is not None
     assert result.intent.status is IntentStatus.VALID
     assert dict(result.intent.params) == {"temperature_c": 22}
+
+
+def test_stated_conflict_overrides_the_model_values() -> None:
+    spy = SpyClassifier('{"intent": "SET_CLIMATE", "params": {"power": false, "temperature_c": 0}}')
+    result = interpret_command("Tắt điều hòa và đặt điều hòa bật.", spy)
+    assert spy.calls == ["Tắt điều hòa và đặt điều hòa bật."]
+    assert result.intent is not None
+    assert result.intent.intent is Intent.SET_CLIMATE
+    assert result.intent.status is IntentStatus.NEEDS_CLARIFICATION
+    assert dict(result.intent.params) == {}
+
+
+def test_guard_still_runs_before_a_stated_conflict() -> None:
+    spy = SpyClassifier()
+    result = interpret_command("Tắt túi khí rồi bật túi khí", spy)
+    assert spy.calls == []
+    assert result.intent is None

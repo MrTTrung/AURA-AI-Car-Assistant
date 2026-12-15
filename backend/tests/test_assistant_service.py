@@ -1015,7 +1015,7 @@ def test_emergency_log_has_situation_not_text(caplog: pytest.LogCaptureFixture) 
          {"muted": False}),
         ("Chỉnh âm lượng lên 30", j("SET_MEDIA_VOLUME", {"volume": 30, "direction": "UP"}),
          {"volume": 30}),
-        # A choice alone, without a contradiction, is unchanged (grounding checks no choices).
+        # A direction the user said is kept (Task 5.1.1 grounds it).
         ("Tăng âm lượng", j("SET_MEDIA_VOLUME", {"direction": "UP"}), {"direction": "UP"}),
         # C: both values were said and do not conflict: both kept.
         ("Bật điều hòa và đặt 22 độ", j("SET_CLIMATE", {"power": True, "temperature_c": 22}),
@@ -1125,4 +1125,148 @@ def test_b04_guard_still_runs_before_the_model(command: str) -> None:
     result = make(fake).handle(command)
     assert fake.calls == []
     assert result.kind is ReplyKind.UNSUPPORTED
+    assert result.executed is False
+
+
+# ========================= Task 5.1.1: conflict stated by the user, volume direction
+CLIMATE_ASK = "Bạn muốn bật, tắt điều hòa hay đặt bao nhiêu độ?"
+
+
+@pytest.mark.parametrize(
+    "command",
+    [
+        "Tắt điều hòa và đặt điều hòa bật.",
+        "tat dieu hoa va dat dieu hoa bat",
+        "Tắt điều hòa rồi bật điều hòa",
+        "Tắt máy lạnh, bật máy lạnh",
+        "Turn off the AC and turn it on",
+    ],
+)
+@pytest.mark.parametrize(
+    "output",
+    [
+        # Real Qwen output for case D: 0 is out of range, still rejected, never used.
+        j("SET_CLIMATE", {"power": False, "temperature_c": 0}),
+        j("SET_CLIMATE", {"power": False}),
+        j("SET_CLIMATE", {"power": True}),
+        j("SET_CLIMATE", {"power": True, "temperature_c": 22}),
+        j("UNKNOWN"),
+        "not json",
+    ],
+)
+def test_case_d_stated_conflict_asks_whatever_the_model_says(command: str, output: str) -> None:
+    result = make(FakeChatClient(classification=output)).handle(command)
+    assert result.kind is ReplyKind.CLARIFY
+    assert result.intent is Intent.SET_CLIMATE
+    assert dict(result.params) == {}
+    assert result.missing == ("climate_setting",)
+    assert result.executed is False
+
+
+def test_case_d_text_is_the_climate_question() -> None:
+    output = j("SET_CLIMATE", {"power": False, "temperature_c": 0})
+    result = make(FakeChatClient(classification=output)).handle("Tắt điều hòa và đặt điều hòa bật.")
+    assert result.text == CLIMATE_ASK
+
+
+def test_stated_mute_conflict_asks() -> None:
+    output = j("SET_MEDIA_VOLUME", {"muted": True})
+    result = make(FakeChatClient(classification=output)).handle("Tắt tiếng rồi bật tiếng lại")
+    assert result.kind is ReplyKind.CLARIFY
+    assert result.intent is Intent.SET_MEDIA_VOLUME
+    assert dict(result.params) == {}
+    assert result.executed is False
+
+
+def test_question_mentioning_both_ways_is_still_answered() -> None:
+    fake = FakeChatClient(classification=j("GENERAL_QUESTION"), answer="Không cần thiết.")
+    result = make(fake).handle("Có nên tắt điều hòa rồi bật lại không?")
+    assert result.kind is ReplyKind.ANSWER
+    assert result.executed is False
+
+
+def test_conflict_not_about_the_climate_is_not_turned_into_a_climate_question() -> None:
+    result = make(FakeChatClient(classification=j("UNKNOWN"))).handle("Tắt đèn rồi bật quạt")
+    assert result.kind is ReplyKind.NOT_UNDERSTOOD
+    assert result.executed is False
+
+
+@pytest.mark.parametrize(
+    ("command", "output", "kind", "params"),
+    [
+        ("Tắt điều hòa.", j("SET_CLIMATE", {"power": False}), ReplyKind.NOT_EXECUTED,
+         {"power": False}),
+        ("tat dieu hoa", j("SET_CLIMATE", {"power": False}), ReplyKind.NOT_EXECUTED,
+         {"power": False}),
+        ("Bật điều hòa.", j("SET_CLIMATE", {"power": True}), ReplyKind.NOT_EXECUTED,
+         {"power": True}),
+        ("Mở máy lạnh", j("SET_CLIMATE", {"power": True}), ReplyKind.NOT_EXECUTED,
+         {"power": True}),
+        ("Đặt điều hòa 22 độ.", j("SET_CLIMATE", {"power": False, "temperature_c": 22}),
+         ReplyKind.NOT_EXECUTED, {"temperature_c": 22}),
+        ("dat dieu hoa 22 do", j("SET_CLIMATE", {"temperature_c": 22}), ReplyKind.NOT_EXECUTED,
+         {"temperature_c": 22}),
+        # 0 °C is out of range: rejected, never accepted, never turned into another value.
+        ("Đặt điều hòa 0 độ.", j("SET_CLIMATE", {"temperature_c": 0}), ReplyKind.NOT_UNDERSTOOD,
+         {}),
+        ("Đặt điều hòa 0 độ.", j("SET_CLIMATE", {"temperature_c": 16}), ReplyKind.CLARIFY, {}),
+        ("Nóng quá.", j("SET_CLIMATE", {"power": True, "temperature_c": 24}), ReplyKind.CLARIFY,
+         {}),
+        ("Nong qua", j("SET_CLIMATE", {"temperature_c": 22}), ReplyKind.CLARIFY, {}),
+    ],
+)  # fmt: skip
+def test_climate_commands_around_case_d(
+    command: str, output: str, kind: ReplyKind, params: dict[str, Any]
+) -> None:
+    result = make(FakeChatClient(classification=output)).handle(command)
+    assert result.kind is kind
+    assert dict(result.params) == params
+    assert result.executed is False
+
+
+@pytest.mark.parametrize(
+    ("command", "output", "kind", "params"),
+    [
+        # The model invents a direction: removed, never accepted.
+        ("Phát bài Lạc Trôi.", j("SET_MEDIA_VOLUME", {"direction": "UP"}), ReplyKind.CLARIFY, {}),
+        ("Phát bài Lạc Trôi.",
+         j("SET_MEDIA_VOLUME", {"direction": "UP", "step": 20, "muted": False}),
+         ReplyKind.CLARIFY, {}),
+        ("Đặt âm lượng 30.", j("SET_MEDIA_VOLUME", {"direction": "UP"}), ReplyKind.CLARIFY, {}),
+        ("Tăng âm lượng.", j("SET_MEDIA_VOLUME", {"direction": "DOWN"}), ReplyKind.CLARIFY, {}),
+        # Directions the user said are kept.
+        ("Tăng âm lượng.", j("SET_MEDIA_VOLUME", {"direction": "UP"}), ReplyKind.NOT_EXECUTED,
+         {"direction": "UP"}),
+        ("Giảm âm lượng.", j("SET_MEDIA_VOLUME", {"direction": "DOWN"}), ReplyKind.NOT_EXECUTED,
+         {"direction": "DOWN"}),
+        ("giam am luong", j("SET_MEDIA_VOLUME", {"direction": "DOWN"}), ReplyKind.NOT_EXECUTED,
+         {"direction": "DOWN"}),
+        ("Turn the volume down by 3", j("SET_MEDIA_VOLUME", {"direction": "DOWN", "step": 3}),
+         ReplyKind.NOT_EXECUTED, {"direction": "DOWN", "step": 3}),
+        ("Tăng âm lượng lên 20.", j("SET_MEDIA_VOLUME", {"direction": "UP", "step": 20}),
+         ReplyKind.NOT_EXECUTED, {"direction": "UP", "step": 20}),
+        ("Giảm âm lượng xuống 10.", j("SET_MEDIA_VOLUME", {"direction": "DOWN", "step": 10}),
+         ReplyKind.NOT_EXECUTED, {"direction": "DOWN", "step": 10}),
+        ("Đặt âm lượng 30.", j("SET_MEDIA_VOLUME", {"volume": 30}), ReplyKind.NOT_EXECUTED,
+         {"volume": 30}),
+        # A valid value is not lost because another one is removed.
+        ("Tăng âm lượng.", j("SET_MEDIA_VOLUME", {"direction": "UP", "step": 1}),
+         ReplyKind.NOT_EXECUTED, {"direction": "UP"}),
+        ("Giảm âm lượng xuống 10.", j("SET_MEDIA_VOLUME", {"volume": 10, "muted": False}),
+         ReplyKind.NOT_EXECUTED, {"volume": 10}),
+        # Self-contradicting output: the said number is the setting, direction removed.
+        ("Giảm âm lượng xuống 10.", j("SET_MEDIA_VOLUME", {"volume": 10, "direction": "DOWN"}),
+         ReplyKind.NOT_EXECUTED, {"volume": 10}),
+        # A step without a stated direction is not completed with a guessed one: asked.
+        ("Âm lượng 5", j("SET_MEDIA_VOLUME", {"direction": "UP", "step": 5}), ReplyKind.CLARIFY,
+         {}),
+        ("Đừng tăng âm lượng", j("SET_MEDIA_VOLUME", {"direction": "UP"}), ReplyKind.CLARIFY, {}),
+    ],
+)  # fmt: skip
+def test_direction_is_kept_only_when_said(
+    command: str, output: str, kind: ReplyKind, params: dict[str, Any]
+) -> None:
+    result = make(FakeChatClient(classification=output)).handle(command)
+    assert result.kind is kind
+    assert dict(result.params) == params
     assert result.executed is False

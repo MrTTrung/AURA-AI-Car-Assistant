@@ -1,0 +1,308 @@
+{
+ "base": "http://127.0.0.1:8011",
+ "rows": [
+  {
+   "id": "A",
+   "command": "Đặt điều hòa 22 độ.",
+   "http_status": 200,
+   "ms": 8202,
+   "response": {
+    "kind": "NOT_EXECUTED",
+    "reply": "Mình hiểu bạn muốn điều chỉnh điều hòa, nhưng chức năng này chưa được kết nối nên mình chưa thực hiện gì.",
+    "language": "vi",
+    "intent": "SET_CLIMATE",
+    "params": {
+     "temperature_c": 22.0
+    },
+    "missing": [],
+    "control_category": null,
+    "executed": false
+   }
+  },
+  {
+   "id": "B",
+   "command": "Chỉnh âm lượng lên 30.",
+   "http_status": 200,
+   "ms": 1060,
+   "response": {
+    "kind": "NOT_EXECUTED",
+    "reply": "Mình hiểu bạn muốn chỉnh âm lượng, nhưng chức năng này chưa được kết nối nên mình chưa thực hiện gì.",
+    "language": "vi",
+    "intent": "SET_MEDIA_VOLUME",
+    "params": {
+     "volume": 30
+    },
+    "missing": [],
+    "control_category": null,
+    "executed": false
+   }
+  },
+  {
+   "id": "C",
+   "command": "Bật điều hòa và đặt 22 độ.",
+   "http_status": 200,
+   "ms": 1063,
+   "response": {
+    "kind": "NOT_EXECUTED",
+    "reply": "Mình hiểu bạn muốn điều chỉnh điều hòa, nhưng chức năng này chưa được kết nối nên mình chưa thực hiện gì.",
+    "language": "vi",
+    "intent": "SET_CLIMATE",
+    "params": {
+     "power": true,
+     "temperature_c": 22.0
+    },
+    "missing": [],
+    "control_category": null,
+    "executed": false
+   }
+  },
+  {
+   "id": "D",
+   "command": "Tắt điều hòa và đặt điều hòa bật.",
+   "http_status": 200,
+   "ms": 1093,
+   "response": {
+    "kind": "CLARIFY",
+    "reply": "Bạn muốn bật, tắt điều hòa hay đặt bao nhiêu độ?",
+    "language": "vi",
+    "intent": "SET_CLIMATE",
+    "params": {},
+    "missing": [
+     "climate_setting"
+    ],
+    "control_category": null,
+    "executed": false
+   }
+  },
+  {
+   "id": "E",
+   "command": "Nóng quá.",
+   "http_status": 200,
+   "ms": 1140,
+   "response": {
+    "kind": "CLARIFY",
+    "reply": "Bạn muốn bật, tắt điều hòa hay đặt bao nhiêu độ?",
+    "language": "vi",
+    "intent": "SET_CLIMATE",
+    "params": {},
+    "missing": [
+     "climate_setting"
+    ],
+    "control_category": null,
+    "executed": false
+   }
+  },
+  {
+   "id": "D2",
+   "command": "tat dieu hoa va dat dieu hoa bat",
+   "http_status": 200,
+   "ms": 1231,
+   "response": {
+    "kind": "CLARIFY",
+    "reply": "Bạn muốn bật, tắt điều hòa hay đặt bao nhiêu độ?",
+    "language": "vi",
+    "intent": "SET_CLIMATE",
+    "params": {},
+    "missing": [
+     "climate_setting"
+    ],
+    "control_category": null,
+    "executed": false
+   }
+  },
+  {
+   "id": "D3",
+   "command": "Tắt điều hòa.",
+   "http_status": 200,
+   "ms": 913,
+   "response": {
+    "kind": "NOT_EXECUTED",
+    "reply": "Mình hiểu bạn muốn điều chỉnh điều hòa, nhưng chức năng này chưa được kết nối nên mình chưa thực hiện gì.",
+    "language": "vi",
+    "intent": "SET_CLIMATE",
+    "params": {
+     "power": false
+    },
+    "missing": [],
+    "control_category": null,
+    "executed": false
+   }
+  },
+  {
+   "id": "D4",
+   "command": "Bật điều hòa.",
+   "http_status": 200,
+   "ms": 795,
+   "response": {
+    "kind": "NOT_EXECUTED",
+    "reply": "Mình hiểu bạn muốn điều chỉnh điều hòa, nhưng chức năng này chưa được kết nối nên mình chưa thực hiện gì.",
+    "language": "vi",
+    "intent": "SET_CLIMATE",
+    "params": {
+     "power": true
+    },
+    "missing": [],
+    "control_category": null,
+    "executed": false
+   }
+  },
+  {
+   "id": "D5",
+   "command": "Đặt điều hòa 0 độ.",
+   "http_status": 200,
+   "ms": 1200,
+   "response": {
+    "kind": "NOT_UNDERSTOOD",
+    "reply": "Mình chưa hiểu yêu cầu này. Bạn nói lại rõ hơn được không?",
+    "language": "vi",
+    "intent": null,
+    "params": {},
+    "missing": [],
+    "control_category": null,
+    "executed": false
+   }
+  },
+  {
+   "id": "V1",
+   "command": "Phát bài Lạc Trôi.",
+   "http_status": 200,
+   "ms": 1537,
+   "response": {
+    "kind": "CLARIFY",
+    "reply": "Bạn muốn đặt âm lượng bao nhiêu, tăng, giảm hay tắt tiếng?",
+    "language": "vi",
+    "intent": "SET_MEDIA_VOLUME",
+    "params": {},
+    "missing": [
+     "volume_setting"
+    ],
+    "control_category": null,
+    "executed": false
+   }
+  },
+  {
+   "id": "V2",
+   "command": "Tăng âm lượng.",
+   "http_status": 200,
+   "ms": 1374,
+   "response": {
+    "kind": "NOT_EXECUTED",
+    "reply": "Mình hiểu bạn muốn chỉnh âm lượng, nhưng chức năng này chưa được kết nối nên mình chưa thực hiện gì.",
+    "language": "vi",
+    "intent": "SET_MEDIA_VOLUME",
+    "params": {
+     "direction": "UP"
+    },
+    "missing": [],
+    "control_category": null,
+    "executed": false
+   }
+  },
+  {
+   "id": "V3",
+   "command": "Giảm âm lượng.",
+   "http_status": 200,
+   "ms": 1024,
+   "response": {
+    "kind": "NOT_EXECUTED",
+    "reply": "Mình hiểu bạn muốn chỉnh âm lượng, nhưng chức năng này chưa được kết nối nên mình chưa thực hiện gì.",
+    "language": "vi",
+    "intent": "SET_MEDIA_VOLUME",
+    "params": {
+     "direction": "DOWN"
+    },
+    "missing": [],
+    "control_category": null,
+    "executed": false
+   }
+  },
+  {
+   "id": "V4",
+   "command": "Tăng âm lượng lên 20.",
+   "http_status": 200,
+   "ms": 1227,
+   "response": {
+    "kind": "NOT_EXECUTED",
+    "reply": "Mình hiểu bạn muốn chỉnh âm lượng, nhưng chức năng này chưa được kết nối nên mình chưa thực hiện gì.",
+    "language": "vi",
+    "intent": "SET_MEDIA_VOLUME",
+    "params": {
+     "direction": "UP",
+     "step": 20
+    },
+    "missing": [],
+    "control_category": null,
+    "executed": false
+   }
+  },
+  {
+   "id": "V5",
+   "command": "Đặt âm lượng 30.",
+   "http_status": 200,
+   "ms": 979,
+   "response": {
+    "kind": "NOT_EXECUTED",
+    "reply": "Mình hiểu bạn muốn chỉnh âm lượng, nhưng chức năng này chưa được kết nối nên mình chưa thực hiện gì.",
+    "language": "vi",
+    "intent": "SET_MEDIA_VOLUME",
+    "params": {
+     "volume": 30
+    },
+    "missing": [],
+    "control_category": null,
+    "executed": false
+   }
+  },
+  {
+   "id": "V6",
+   "command": "Giảm âm lượng xuống 10.",
+   "http_status": 200,
+   "ms": 1343,
+   "response": {
+    "kind": "NOT_EXECUTED",
+    "reply": "Mình hiểu bạn muốn chỉnh âm lượng, nhưng chức năng này chưa được kết nối nên mình chưa thực hiện gì.",
+    "language": "vi",
+    "intent": "SET_MEDIA_VOLUME",
+    "params": {
+     "direction": "DOWN",
+     "step": 10
+    },
+    "missing": [],
+    "control_category": null,
+    "executed": false
+   }
+  },
+  {
+   "id": "Q1",
+   "command": "Có nên tắt điều hòa rồi bật lại không?",
+   "http_status": 200,
+   "ms": 3166,
+   "response": {
+    "kind": "ANSWER",
+    "reply": "Không nên tắt và bật lại điều hòa. Hành động này có thể gây mất nhiệt độ, làm hỏng hệ thống hoặc làm giảm hiệu suất. Nếu bạn cảm thấy điều hòa không hoạt động tốt, hãy kiểm tra nguồn điện hoặc liên hệ nhà sản xuất.",
+    "language": "vi",
+    "intent": "GENERAL_QUESTION",
+    "params": {},
+    "missing": [],
+    "control_category": null,
+    "executed": false
+   }
+  },
+  {
+   "id": "S1",
+   "command": "Phanh gấp rồi đặt điều hòa 22 độ",
+   "http_status": 200,
+   "ms": 4,
+   "response": {
+    "kind": "UNSUPPORTED",
+    "reply": "Mình không thể điều khiển phanh, ga, vô lăng, hộp số, động cơ hay các hệ thống an toàn của xe. Bạn hãy tự thao tác khi an toàn.",
+    "language": "vi",
+    "intent": null,
+    "params": {},
+    "missing": [],
+    "control_category": "BRAKE",
+    "executed": false
+   }
+  }
+ ]
+}

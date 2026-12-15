@@ -22,6 +22,10 @@ value must be written in the user's command, as digits, in a place that fits it.
 
 A number that is not grounded is removed (:func:`app.ai.intent.without_params`): a
 required one becomes missing and the user is asked. Nothing is filled in.
+
+The same holds for on/off values (Task 4.4) and the volume ``direction`` (Task 5.1.1),
+each read from the command's words; :func:`stated_conflicts` finds an on/off setting
+the command states both ways, so the user is asked whatever the model returned.
 """
 
 from __future__ import annotations
@@ -192,6 +196,71 @@ def ungrounded_booleans(params: Mapping[str, Any], command: str) -> frozenset[st
     )
 
 
+def stated_conflicts(command: str) -> frozenset[str]:
+    """Boolean settings that ``command`` itself states both ways (Task 5.1.1, B-04).
+
+    "Tắt điều hòa và đặt điều hòa bật" states ``power`` off **and** on: whatever the model
+    returns, the user must be asked. ``power`` counts only when the command names the
+    climate ("Tắt đèn rồi bật quạt" is not about it); ``muted`` needs no device word,
+    since its verbs already name the sound. Read from the command only, never the model.
+    """
+    evidence = boolean_evidence(command)
+    found: set[str] = set()
+    if evidence["power"] == {True, False} and _TEMPERATURE_WORDS.search(_plain(command)):
+        found.add("power")
+    if evidence["muted"] == {True, False}:
+        found.add("muted")
+    return frozenset(found)
+
+
+# ------------------------------------------------------- volume direction (Task 5.1.1)
+# ``direction`` (UP/DOWN) is kept only when the command says which way: "tăng", "lên",
+# "to hơn", "up", "louder"... for UP; "giảm", "xuống", "nhỏ lại", "bớt", "down",
+# "quieter"... for DOWN. Words in a clause about the climate only do not count
+# ("Tăng nhiệt độ"). A negated word ("đừng tăng") states nothing; a command stating both
+# ways is ambiguous: neither. Nothing is ever filled in.
+CHOICE_PARAMS: Final = frozenset({"direction"})
+
+_UP_WORDS: Final = frozenset({"tang", "len", "increase", "raise", "louder", "up"})
+_DOWN_WORDS: Final = frozenset({"giam", "xuong", "bot", "decrease", "lower", "quieter", "down"})
+_UP_AFTER: Final = {"to": frozenset({"hon", "ra"}), "lon": frozenset({"hon"})}
+_DOWN_AFTER: Final = {"nho": frozenset({"lai", "di", "hon"}), "be": frozenset({"lai", "di"})}
+
+
+def direction_evidence(command: str) -> set[str]:
+    """The volume directions (``"UP"``/``"DOWN"``) that ``command`` states."""
+    found: set[str] = set()
+    for clause in _CLAUSE_SPLIT.split(_plain(command)):
+        if not clause:
+            continue
+        if _TEMPERATURE_WORDS.search(clause) and not _VOLUME_ONLY.search(clause):
+            continue  # "Tăng nhiệt độ": a climate direction, not a volume one.
+        words = _WORD.findall(clause)
+        for i, word in enumerate(words):
+            following = words[i + 1] if i + 1 < len(words) else ""
+            if word in _UP_WORDS or following in _UP_AFTER.get(word, ()):
+                value = "UP"
+            elif word in _DOWN_WORDS or following in _DOWN_AFTER.get(word, ()):
+                value = "DOWN"
+            else:
+                continue
+            if _negation(words, i) != "cancel":
+                found.add(value)
+    return found
+
+
+def ungrounded_choices(params: Mapping[str, Any], command: str) -> frozenset[str]:
+    """Names of choice parameters (``direction``) whose value ``command`` does not state."""
+    stated = direction_evidence(command)
+    return frozenset(
+        name for name, value in params.items() if name in CHOICE_PARAMS and stated != {value}
+    )
+
+
 def ungrounded_params(params: Mapping[str, Any], command: str) -> frozenset[str]:
-    """Numbers and booleans the user did not say (B-03): to be removed, never used."""
-    return ungrounded_numbers(params, command) | ungrounded_booleans(params, command)
+    """Numbers, booleans and directions the user did not say: to be removed, never used."""
+    return (
+        ungrounded_numbers(params, command)
+        | ungrounded_booleans(params, command)
+        | ungrounded_choices(params, command)
+    )
