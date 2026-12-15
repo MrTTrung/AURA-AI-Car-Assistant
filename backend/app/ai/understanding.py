@@ -2,6 +2,8 @@
 
 1. :func:`app.ai.guard.screen_command` runs first, on the raw command.
 2. Only when the guard returns ``ALLOW`` is the classifier called (later: the local LLM).
+2b. :func:`app.ai.intent_correction.correct_intent_output` fixes a few known intent
+   mix-ups from the user's own words (Task 5.2, B-09); it never adds a parameter.
 3. The classifier's raw output is validated by :func:`app.ai.intent.parse_intent_output`,
    with the command, so values the user did not say are removed before the conflict check.
 4. A command that itself states one setting both ways ("Tắt điều hòa và đặt điều hòa
@@ -20,6 +22,7 @@ from dataclasses import dataclass
 from app.ai.grounding import stated_conflicts
 from app.ai.guard import GuardResult, screen_command
 from app.ai.intent import Intent, IntentResult, conflict_clarification, parse_intent_output
+from app.ai.intent_correction import correct_intent_output
 
 # On/off parameter stated both ways -> the intent whose setting the user is asked about.
 _CONFLICT_INTENT: tuple[tuple[str, Intent], ...] = (
@@ -43,8 +46,11 @@ def interpret_command(command: str, classify: Classifier) -> Interpretation:
     if not guard.allowed:
         return Interpretation(guard)
     command = command.strip()
+    # B-09 (Task 5.2): a few known intent mix-ups are corrected from the user's own words
+    # before validation; only the label changes, nothing is added.
+    raw = correct_intent_output(classify(command), command)
     # The command is passed so that unsaid values are removed before conflicts (B-04).
-    result = parse_intent_output(classify(command), command)
+    result = parse_intent_output(raw, command)
     stated = stated_conflicts(command)
     for name, intent in _CONFLICT_INTENT:
         # Only a command about that setting (or not understood) is turned into a question:

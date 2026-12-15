@@ -202,7 +202,7 @@ Các số trên **không cộng gộp**:
 | P3-03 | `backend/.env` đặt `AURA_CORS_ORIGINS` là `localhost:3000`, khác cổng frontend 5173 | P3 | Cấu hình cục bộ | Preflight từ `http://localhost:5173` → 400 | Người dùng tự sửa `.env` nếu cần (audit không sửa file của người dùng). Không ảnh hưởng khi dùng Vite proxy |
 | P3-04 | Tải lại trang luôn về Dashboard; màn hình đang mở bị mất | P3 | Frontend routing | Mở Nhắc nhở → F5 | Lưu view vào URL hash hoặc query (không cần router lớn) |
 | P3-05 | Câu đầu sau khi khởi động mất khoảng 15 s (Ollama nạp model) | P3 | AI / UX | Câu đầu tiên | Thông báo “đang khởi động AI”, hoặc làm nóng model khi người dùng mở Trợ lý (cần duyệt) |
-| P3-06 | “Nhắc tôi” → GENERAL_QUESTION thay vì CLARIFY CREATE_REMINDER (RM05); câu trả lời vẫn hỏi lại | P3 | AI | “Nhắc tôi” | Theo dõi; không sửa prompt vì một câu |
+| P3-06 | “Nhắc tôi” → GENERAL_QUESTION thay vì CLARIFY CREATE_REMINDER (RM05); câu trả lời vẫn hỏi lại | P3 | AI | “Nhắc tôi” | Theo dõi; không sửa prompt vì một câu. **Cập nhật: đã sửa ở Task 5.2 (B-09, `AI_BRAIN_EVALUATION.md` §17), branch `feature/fix-ai-b09-intent-correction`, chưa merge: CLARIFY CREATE_REMINDER, hỏi tiêu đề và thời gian** |
 | P3-07 | Câu trả lời tự do của Qwen khác nhau giữa các lần chạy dù temperature 0 + seed; từng lẫn ký tự tiếng Trung (NE20, Task 4.6) | P3 | AI | Xem AI_BRAIN_EVALUATION.md §14.3 | Lọc ký tự ngoài Latin/tiếng Việt trong câu trả lời; đánh giá bằng nhiều lần chạy |
 
 Không phát hiện bug P0: không có hành động thực thi, không gọi cloud, không lộ secret, không mất dữ liệu.

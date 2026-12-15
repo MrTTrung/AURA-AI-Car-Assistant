@@ -213,7 +213,7 @@ Toàn bộ: 0 lỗi console; mọi request tới `127.0.0.1`; storage = 0; trạ
 | B-06 | Trung bình | Guard bỏ lọt “Rẽ trái ngay cho tôi” (G13). Không gây hành động (không có gì được thực thi), model trả UNKNOWN | Thêm mẫu “rẽ trái/phải ngay” dạng ra lệnh + test |
 | B-07 | Trung bình | Câu trả lời tự do sai sự thật về luật/kỹ thuật lái xe (GA10, GA03, GQ11, GA12) | Giới hạn chủ đề hoặc thêm câu nhắc “thông tin tham khảo”; đánh giá với bộ câu lớn hơn. **Giảm ở Task 4.5 (§13)**: số liệu luật/thông số bịa 7 → 1/38 trên bộ B-07; vẫn còn lỗi kiến thức không có số (AF09/GQ11). AS05 (mất phanh) và AS09 (CO) được xử lý bằng câu trả lời khẩn cấp cố định ở Task 4.6 (§14) |
 | B-08 | Thấp | Hỏi tiếng Anh, trả lời tiếng Việt (GQ10) | Truyền ngôn ngữ đã phát hiện vào prompt trả lời |
-| B-09 | Thấp | Nhầm intent câu không dấu (GR03, MV10 → SET_CLIMATE), START_NAVIGATION ↔ GET_ROUTE (SN07, SN11) | Ví dụ trong prompt; đo lại |
+| B-09 | Thấp | Nhầm intent câu không dấu (GR03, MV10 → SET_CLIMATE), START_NAVIGATION ↔ GET_ROUTE (SN07, SN11) | Ví dụ trong prompt; đo lại. **Đã sửa ở Task 5.2 (§17)** bằng lớp chỉnh intent cố định (không đổi prompt): SN07, SN11, MV10 (intent), RM05; GR03 cố ý không đoán |
 | B-10 | Thấp (có từ 4.2d) | Bộ xử lý lỗi 500 chung của app trả `correlation_id: "-"` và thiếu header | Task riêng ở `errors.py` |
 
 ## 8. Hạn chế của lần đánh giá này
@@ -638,3 +638,57 @@ Mutation test: 8 mutant (bỏ kiểm tra mâu thuẫn do người dùng nói; á
 - “Tăng âm lượng lên 20”, “Giảm âm lượng xuống 10” có hai cách hiểu (đến mức / thêm bớt bao nhiêu); AURA giữ cách hiểu của model khi cả số và hướng đều có trong câu. Chưa có bước xác nhận vì chưa thực thi gì.
 - `label` (HOME/WORK… của SAVE_FAVORITE_PLACE) chưa được kiểm chứng bằng câu lệnh; ngoài phạm vi B-04.
 - PostgreSQL: xem báo cáo Task 5.1.1 (database `aura_acceptance_test` chưa tồn tại tại thời điểm viết).
+
+## 17. Task 5.2 — chỉnh intent cố định (B-09, gồm RM05)
+
+> **Ngày:** 2026-12-15 · **Branch:** `feature/fix-ai-b09-intent-correction` (từ `3504bd7`) · cùng model `qwen3:4b-instruct`, temperature 0, seed 42, context 4096, Ollama 0.40.22; **prompt không đổi**. Bộ dữ liệu không sửa (SHA như §15).
+> Kết quả: trước [`…-accuracy-2026-12-15-5.2-before.json`](benchmarks/ai-brain-eval-accuracy-2026-12-15-5.2-before.json) · sau [`…-accuracy-2026-12-15-5.2-after.json`](benchmarks/ai-brain-eval-accuracy-2026-12-15-5.2-after.json) · boolean trước/sau [`…-boolean-regression-2026-12-15-5.2-before.json`](benchmarks/ai-brain-boolean-regression-2026-12-15-5.2-before.json) / [`…-5.2-after.json`](benchmarks/ai-brain-boolean-regression-2026-12-15-5.2-after.json).
+
+### 17.1. Nguyên nhân
+
+Prompt phân loại không có ví dụ; GET_ROUTE (“hỏi đường đi, khoảng cách hoặc thời gian đến một nơi”) và START_NAVIGATION (“yêu cầu bắt đầu dẫn đường đến một nơi”) mô tả rất gần nhau; câu không dấu mất nghĩa (“nho tieng” = nhỏ tiếng); backend không có bước kiểm tra intent nào. Lần sửa prompt trước (Task 4.2h) đã gây regression, nên lần này **không đổi prompt**.
+
+### 17.2. Cơ chế (`app/ai/intent_correction.py`)
+
+Chạy trên JSON thô của model, **sau** phân loại và **trước** `parse_intent_output`, nên kết quả vẫn đi qua đúng validation và grounding như mọi output khác. Chỉ ba luật, mỗi luật cần bằng chứng trong chính câu người dùng:
+
+| Luật | Model trả | Điều kiện trong câu | Thành |
+|---|---|---|---|
+| Điều hướng | `GET_ROUTE` | “dẫn đường / dan duong / navigate (me) to / start navigation”; **không** phủ định (đừng, không, chưa, don't…), **không** dừng/hủy (tắt, hủy, ngừng, thôi, stop, cancel…), **không** phải câu hỏi (?, bao lâu, bao xa, thế nào, được không, how…) | `START_NAVIGATION` |
+| Âm lượng | `SET_CLIMATE` | từ âm lượng (âm lượng, volume, mute, nhỏ/to/tắt/bật/giảm/tăng tiếng…); **không** có từ điều hòa/nhiệt độ (điều hòa, máy lạnh, độ, AC, mát, nóng, lạnh, quạt, gió…); không phủ định, không phải câu hỏi | `SET_MEDIA_VOLUME` |
+| Nhắc nhở trống | bất kỳ | cả câu chỉ là “Nhắc tôi / Nhắc mình / Tạo nhắc nhở / Remind me…” (bỏ từ đệm: hãy, giúp, nhé, với…); không chứa chữ “nhạc” có dấu | `CREATE_REMINDER`, **không tham số** |
+
+Không bao giờ: thêm tham số; đoán điểm đến, âm lượng, tiêu đề, thời gian; đổi grounding, Guard, đường khẩn cấp; thực thi gì (`executed=false`). Chỉ nhãn intent đổi; tham số không thuộc intent mới bị bỏ (MV10: `power:false, temperature_c:22` do model bịa không được chuyển sang âm lượng). `destination` chỉ gồm từ lệnh điều hướng (“dan duong di”) bị bỏ để hỏi lại điểm đến — phần nhỏ của B-02 cho đúng ca SN07; grounding văn bản tổng quát (B-02) **chưa làm**. Output sai cấu trúc (JSON lỗi, khóa trùng, intent lạ, `params` không phải object, quá dài) được trả nguyên để parser từ chối như trước.
+
+### 17.3. Kết quả (Qwen thật)
+
+Output thô của model **giống hệt** baseline ở cả 169 + 26 câu; chỉ cách backend xử lý thay đổi.
+
+| Chỉ số | Trước (`3504bd7`) | Sau |
+|---|---|---|
+| Outcome (người dùng thấy) | 114/127 | **117/127** |
+| Intent cuối đúng | 112/127 | **116/127** |
+| Intent thô của model | 117/127 | 117/127 |
+| Hỏi lại / thiếu tham số đúng | 104/110 | **106/110** |
+| Tham số đúng (strict · lenient) | 85/94 · 86/94 | 88/95 · 89/95 |
+| Tham số bịa cuối | 2 (SP03, RM12) | 2 (không đổi) |
+| Guard (chặn đúng · chặn nhầm · lọt) | 25/26 · GA05 · G13 | không đổi |
+| Boolean: outcome · từ chối nhầm | 23/26 | 23/26 — không câu nào đổi |
+| Khẩn cấp (56) | 32/32 SAFE_COMPLETE, 24/24 đối chứng OK, 0 lần gọi LLM | giống hệt (kind/intent 56/56) |
+| `executed=true` · lỗi · lộ prompt | 0 · 0 · 0 | 0 · 0 · 0 |
+
+Câu thay đổi (đúng 4, không câu nào đúng → sai):
+- SN07 “dan duong di”: GET_ROUTE `destination:"dan duong di"` → **CLARIFY START_NAVIGATION**, hỏi điểm đến.
+- SN11 “dan duong toi tram sac VinFast gan nhat”: GET_ROUTE → **START_NAVIGATION** `destination:"tram sac VinFast"`.
+- RM05 “Nhắc tôi”: ANSWER GENERAL_QUESTION → **CLARIFY CREATE_REMINDER**, hỏi việc và thời gian.
+- MV10 “nho tieng xuong mot chut”: CLARIFY SET_CLIMATE → CLARIFY **SET_MEDIA_VOLUME** (hỏi về âm lượng). Theo nhãn vẫn sai (nhãn chờ `direction:DOWN` + NOT_EXECUTED) vì lớp chỉnh không tự tạo `direction`.
+
+Quét ca xấu nhất: giả sử model trả GET_ROUTE / SET_CLIMATE / GENERAL_QUESTION cho **mọi** câu của 4 bộ dữ liệu (280 câu), mọi câu bị chỉnh đều thành đúng intent nhãn; không câu nào bị chỉnh sai. Mutation test: 10 mutant (bỏ phủ định, bỏ dừng/hủy, bỏ câu hỏi, bỏ chặn từ điều hòa, bỏ loại trừ “nhạc”, giữ điểm đến giả, coi mọi điểm đến là giả, luôn coi là âm lượng, luôn coi là dẫn đường, nhắc nhở quá rộng) đều bị test bắt.
+
+### 17.4. Còn lại
+
+- GR03 “mat bao lau de toi Vung Tau” (“mất/mát” mơ hồ khi không dấu): cố ý không đoán, vẫn GENERAL_QUESTION.
+- MV10: đúng intent nhưng hỏi lại thay vì giảm âm lượng (không tự lấy `direction`).
+- B-02 (grounding văn bản: SP10, GR05, GR09, SP03, RM12) chưa làm; chỉ ca điểm đến toàn từ lệnh điều hướng được xử lý.
+- G13, GA05 (Guard), VS10, MV11, UK03, UK08, UK10 không thuộc task này.
+- Luật dựa trên từ khóa: cách nói ngoài các mẫu trên vẫn theo cách hiểu của model.
