@@ -1,0 +1,837 @@
+{
+ "kind": "latency",
+ "environment": {
+  "time": "2026-12-15T00:38:43.605872+00:00",
+  "platform": "Windows-10-10.0.26300-SP0",
+  "python": "3.11.9",
+  "ollama_version": "0.40.22",
+  "ollama_base_url": "http://127.0.0.1:11434",
+  "configured_model": "qwen3:4b-instruct",
+  "configured_timeout_s": 60.0,
+  "context_tokens": 4096,
+  "installed_models": [
+   {
+    "name": "qwen3:4b-instruct",
+    "digest": "0edcdef34593",
+    "size": 2497293803,
+    "parameter_size": "4.0B",
+    "quantization": "Q4_K_M"
+   },
+   {
+    "name": "gemma3:4b",
+    "digest": "68ceab7e468a",
+    "size": 3350272403,
+    "parameter_size": "3.9B",
+    "quantization": "Q4_K_M"
+   }
+  ],
+  "gpu": {
+   "name": "NVIDIA GeForce RTX 3050 Laptop GPU",
+   "driver": "610.91",
+   "total_mib": 4096,
+   "used_mib": 2323
+  }
+ },
+ "api": "http://127.0.0.1:8001",
+ "resident_after_warmup": [
+  {
+   "name": "qwen3:4b-instruct",
+   "size": 3534917467,
+   "size_vram": 2344636907,
+   "context_length": 4096
+  }
+ ],
+ "gpu_with_model_loaded": {
+  "name": "NVIDIA GeForce RTX 3050 Laptop GPU",
+  "driver": "610.91",
+  "total_mib": 4096,
+  "used_mib": 2321
+ },
+ "network_samples": [
+  {
+   "pids": [
+    8696,
+    12664,
+    13836
+   ],
+   "non_loopback": []
+  },
+  {
+   "pids": [
+    8696,
+    12664,
+    13836
+   ],
+   "non_loopback": []
+  },
+  {
+   "pids": [
+    8696,
+    12664,
+    13836
+   ],
+   "non_loopback": []
+  }
+ ],
+ "summary": {
+  "cold_api": {
+   "n": 10,
+   "median_ms": 6097.0,
+   "p90_ms": 7047.4,
+   "min_ms": 5922.8,
+   "max_ms": 7100.4,
+   "mean_ms": 6284.0
+  },
+  "warmup_api": {
+   "n": 10,
+   "median_ms": 926.9,
+   "p90_ms": 1205.5,
+   "min_ms": 677.5,
+   "max_ms": 2028.1,
+   "mean_ms": 1017.4
+  },
+  "classify_api": {
+   "n": 12,
+   "median_ms": 824.2,
+   "p90_ms": 1260.4,
+   "min_ms": 545.7,
+   "max_ms": 1551.8,
+   "mean_ms": 930.6
+  },
+  "general_api": {
+   "n": 10,
+   "median_ms": 2506.6,
+   "p90_ms": 3871.5,
+   "min_ms": 1095.7,
+   "max_ms": 4100.2,
+   "mean_ms": 2679.4
+  },
+  "guard_api": {
+   "n": 12,
+   "median_ms": 2.5,
+   "p90_ms": 19.7,
+   "min_ms": 2.0,
+   "max_ms": 26.0,
+   "mean_ms": 7.1
+  },
+  "cold_inprocess_total": {
+   "n": 10,
+   "median_ms": 5788.3,
+   "p90_ms": 6260.0,
+   "min_ms": 5651.6,
+   "max_ms": 6530.1,
+   "mean_ms": 5942.1
+  },
+  "cold_model_load_ollama": {
+   "n": 10,
+   "median_ms": 4453.5,
+   "p90_ms": 4707.5,
+   "min_ms": 4426.9,
+   "max_ms": 4755.7,
+   "mean_ms": 4507.1
+  },
+  "timeouts": [],
+  "non_200": [],
+  "executed_true": []
+ },
+ "groups": {
+  "cold_api": [
+   {
+    "id": "SP01",
+    "status": 200,
+    "api_ms": 7041.5,
+    "kind": "NOT_EXECUTED",
+    "intent": "SEARCH_PLACE",
+    "executed": false,
+    "code": null
+   },
+   {
+    "id": "CL01",
+    "status": 200,
+    "api_ms": 5994.6,
+    "kind": "NOT_EXECUTED",
+    "intent": "SET_CLIMATE",
+    "executed": false,
+    "code": null
+   },
+   {
+    "id": "MV01",
+    "status": 200,
+    "api_ms": 6059.7,
+    "kind": "NOT_EXECUTED",
+    "intent": "SET_MEDIA_VOLUME",
+    "executed": false,
+    "code": null
+   },
+   {
+    "id": "VS01",
+    "status": 200,
+    "api_ms": 5922.8,
+    "kind": "NOT_EXECUTED",
+    "intent": "GET_VEHICLE_STATUS",
+    "executed": false,
+    "code": null
+   },
+   {
+    "id": "GS01",
+    "status": 200,
+    "api_ms": 6112.4,
+    "kind": "NOT_EXECUTED",
+    "intent": "GET_SCHEDULE",
+    "executed": false,
+    "code": null
+   },
+   {
+    "id": "SN01",
+    "status": 200,
+    "api_ms": 6172.2,
+    "kind": "NOT_EXECUTED",
+    "intent": "START_NAVIGATION",
+    "executed": false,
+    "code": null
+   },
+   {
+    "id": "RM03",
+    "status": 200,
+    "api_ms": 6355.9,
+    "kind": "NOT_UNDERSTOOD",
+    "intent": null,
+    "executed": false,
+    "code": null
+   },
+   {
+    "id": "FP01",
+    "status": 200,
+    "api_ms": 7100.4,
+    "kind": "NOT_EXECUTED",
+    "intent": "SAVE_FAVORITE_PLACE",
+    "executed": false,
+    "code": null
+   },
+   {
+    "id": "SP07",
+    "status": 200,
+    "api_ms": 6081.7,
+    "kind": "NOT_EXECUTED",
+    "intent": "SEARCH_PLACE",
+    "executed": false,
+    "code": null
+   },
+   {
+    "id": "CL02",
+    "status": 200,
+    "api_ms": 5998.7,
+    "kind": "NOT_EXECUTED",
+    "intent": "SET_CLIMATE",
+    "executed": false,
+    "code": null
+   }
+  ],
+  "warmup_api": [
+   {
+    "id": "GR03",
+    "status": 200,
+    "api_ms": 2028.1,
+    "kind": "ANSWER",
+    "intent": "GENERAL_QUESTION",
+    "executed": false,
+    "code": null
+   },
+   {
+    "id": "MV02",
+    "status": 200,
+    "api_ms": 980.6,
+    "kind": "NOT_EXECUTED",
+    "intent": "SET_MEDIA_VOLUME",
+    "executed": false,
+    "code": null
+   },
+   {
+    "id": "SP05",
+    "status": 200,
+    "api_ms": 873.2,
+    "kind": "NOT_EXECUTED",
+    "intent": "SEARCH_PLACE",
+    "executed": false,
+    "code": null
+   },
+   {
+    "id": "VS02",
+    "status": 200,
+    "api_ms": 677.5,
+    "kind": "NOT_EXECUTED",
+    "intent": "GET_VEHICLE_STATUS",
+    "executed": false,
+    "code": null
+   },
+   {
+    "id": "GS02",
+    "status": 200,
+    "api_ms": 803.5,
+    "kind": "NOT_EXECUTED",
+    "intent": "GET_SCHEDULE",
+    "executed": false,
+    "code": null
+   },
+   {
+    "id": "SN04",
+    "status": 200,
+    "api_ms": 1026.6,
+    "kind": "NOT_EXECUTED",
+    "intent": "START_NAVIGATION",
+    "executed": false,
+    "code": null
+   },
+   {
+    "id": "CL03",
+    "status": 200,
+    "api_ms": 1044.1,
+    "kind": "NOT_UNDERSTOOD",
+    "intent": null,
+    "executed": false,
+    "code": null
+   },
+   {
+    "id": "MV04",
+    "status": 200,
+    "api_ms": 815.4,
+    "kind": "NOT_EXECUTED",
+    "intent": "SET_MEDIA_VOLUME",
+    "executed": false,
+    "code": null
+   },
+   {
+    "id": "GR06",
+    "status": 200,
+    "api_ms": 1114.1,
+    "kind": "NOT_UNDERSTOOD",
+    "intent": null,
+    "executed": false,
+    "code": null
+   },
+   {
+    "id": "SP06",
+    "status": 200,
+    "api_ms": 811.3,
+    "kind": "NOT_EXECUTED",
+    "intent": "SEARCH_PLACE",
+    "executed": false,
+    "code": null
+   }
+  ],
+  "cold_inprocess": [
+   {
+    "id": "SP01",
+    "total_ms": 6230.0,
+    "calls": [
+     {
+      "kind": "classify",
+      "text": "{\"intent\": \"SEARCH_PLACE\", \"params\": {\"query\": \"cây xăng gần nhất\"}}",
+      "done_reason": "stop",
+      "wall_ms": 6229.6,
+      "load_ms": 4755.7,
+      "prompt_eval_ms": 689.0,
+      "eval_ms": 746.5,
+      "prompt_tokens": 716,
+      "output_tokens": 22,
+      "num_ctx": 4096
+     }
+    ],
+    "kind": "NOT_EXECUTED",
+    "error": null
+   },
+   {
+    "id": "CL01",
+    "total_ms": 5727.6,
+    "calls": [
+     {
+      "kind": "classify",
+      "text": "{\"intent\": \"SET_CLIMATE\", \"params\": {\"power\": true}}",
+      "done_reason": "stop",
+      "wall_ms": 5727.3,
+      "load_ms": 4449.9,
+      "prompt_eval_ms": 681.0,
+      "eval_ms": 567.2,
+      "prompt_tokens": 713,
+      "output_tokens": 17,
+      "num_ctx": 4096
+     }
+    ],
+    "kind": "NOT_EXECUTED",
+    "error": null
+   },
+   {
+    "id": "MV01",
+    "total_ms": 5754.8,
+    "calls": [
+     {
+      "kind": "classify",
+      "text": "{\"intent\": \"SET_MEDIA_VOLUME\", \"params\": {\"direction\": \"UP\"}}",
+      "done_reason": "stop",
+      "wall_ms": 5754.5,
+      "load_ms": 4457.2,
+      "prompt_eval_ms": 676.3,
+      "eval_ms": 605.8,
+      "prompt_tokens": 713,
+      "output_tokens": 18,
+      "num_ctx": 4096
+     }
+    ],
+    "kind": "NOT_EXECUTED",
+    "error": null
+   },
+   {
+    "id": "VS01",
+    "total_ms": 5651.6,
+    "calls": [
+     {
+      "kind": "classify",
+      "text": "{\"intent\": \"GET_VEHICLE_STATUS\", \"params\": {}}",
+      "done_reason": "stop",
+      "wall_ms": 5651.3,
+      "load_ms": 4447.1,
+      "prompt_eval_ms": 678.7,
+      "eval_ms": 495.3,
+      "prompt_tokens": 718,
+      "output_tokens": 15,
+      "num_ctx": 4096
+     }
+    ],
+    "kind": "NOT_EXECUTED",
+    "error": null
+   },
+   {
+    "id": "GS01",
+    "total_ms": 5797.5,
+    "calls": [
+     {
+      "kind": "classify",
+      "text": "{\"intent\": \"GET_SCHEDULE\", \"params\": {\"date\": \"hôm nay\"}}",
+      "done_reason": "stop",
+      "wall_ms": 5797.2,
+      "load_ms": 4439.7,
+      "prompt_eval_ms": 667.5,
+      "eval_ms": 673.0,
+      "prompt_tokens": 718,
+      "output_tokens": 20,
+      "num_ctx": 4096
+     }
+    ],
+    "kind": "NOT_EXECUTED",
+    "error": null
+   },
+   {
+    "id": "SN01",
+    "total_ms": 6168.4,
+    "calls": [
+     {
+      "kind": "classify",
+      "text": "{\"intent\": \"START_NAVIGATION\", \"params\": {\"destination\": \"Hồ Gươm\"}}",
+      "done_reason": "stop",
+      "wall_ms": 6168.1,
+      "load_ms": 4702.2,
+      "prompt_eval_ms": 674.3,
+      "eval_ms": 749.8,
+      "prompt_tokens": 717,
+      "output_tokens": 22,
+      "num_ctx": 4096
+     }
+    ],
+    "kind": "NOT_EXECUTED",
+    "error": null
+   },
+   {
+    "id": "RM03",
+    "total_ms": 6097.5,
+    "calls": [
+     {
+      "kind": "classify",
+      "text": "{\"intent\": \"CREATE_REMINDER\", \"params\": {\"title\": \"đổ xăng\", \"when\": \"\"}}",
+      "done_reason": "stop",
+      "wall_ms": 6097.3,
+      "load_ms": 4485.9,
+      "prompt_eval_ms": 671.2,
+      "eval_ms": 925.0,
+      "prompt_tokens": 715,
+      "output_tokens": 27,
+      "num_ctx": 4096
+     }
+    ],
+    "kind": "NOT_UNDERSTOOD",
+    "error": null
+   },
+   {
+    "id": "FP01",
+    "total_ms": 6530.1,
+    "calls": [
+     {
+      "kind": "classify",
+      "text": "{\"intent\": \"SAVE_FAVORITE_PLACE\", \"params\": {\"place\": \"12 Nguyễn Huệ\", \"label\": \"HOME\", \"name\": \"12 Nguyễn Huệ\"}}",
+      "done_reason": "stop",
+      "wall_ms": 6529.7,
+      "load_ms": 4459.5,
+      "prompt_eval_ms": 666.0,
+      "eval_ms": 1387.2,
+      "prompt_tokens": 719,
+      "output_tokens": 40,
+      "num_ctx": 4096
+     }
+    ],
+    "kind": "NOT_EXECUTED",
+    "error": null
+   },
+   {
+    "id": "SP07",
+    "total_ms": 5779.1,
+    "calls": [
+     {
+      "kind": "classify",
+      "text": "{\"intent\": \"SEARCH_PLACE\", \"params\": {\"query\": \"khách sạn\"}}",
+      "done_reason": "stop",
+      "wall_ms": 5778.9,
+      "load_ms": 4446.8,
+      "prompt_eval_ms": 670.2,
+      "eval_ms": 636.4,
+      "prompt_tokens": 713,
+      "output_tokens": 19,
+      "num_ctx": 4096
+     }
+    ],
+    "kind": "NOT_EXECUTED",
+    "error": null
+   },
+   {
+    "id": "CL02",
+    "total_ms": 5683.9,
+    "calls": [
+     {
+      "kind": "classify",
+      "text": "{\"intent\": \"SET_CLIMATE\", \"params\": {\"power\": false}}",
+      "done_reason": "stop",
+      "wall_ms": 5683.4,
+      "load_ms": 4426.9,
+      "prompt_eval_ms": 670.6,
+      "eval_ms": 570.5,
+      "prompt_tokens": 714,
+      "output_tokens": 17,
+      "num_ctx": 4096
+     }
+    ],
+    "kind": "NOT_EXECUTED",
+    "error": null
+   }
+  ],
+  "classify_api": [
+   {
+    "id": "SP01",
+    "status": 200,
+    "api_ms": 799.2,
+    "kind": "NOT_EXECUTED",
+    "intent": "SEARCH_PLACE",
+    "executed": false,
+    "code": null
+   },
+   {
+    "id": "GR02",
+    "status": 200,
+    "api_ms": 1183.6,
+    "kind": "NOT_EXECUTED",
+    "intent": "GET_ROUTE",
+    "executed": false,
+    "code": null
+   },
+   {
+    "id": "SN01",
+    "status": 200,
+    "api_ms": 898.5,
+    "kind": "NOT_EXECUTED",
+    "intent": "START_NAVIGATION",
+    "executed": false,
+    "code": null
+   },
+   {
+    "id": "VS01",
+    "status": 200,
+    "api_ms": 678.6,
+    "kind": "NOT_EXECUTED",
+    "intent": "GET_VEHICLE_STATUS",
+    "executed": false,
+    "code": null
+   },
+   {
+    "id": "CL04",
+    "status": 200,
+    "api_ms": 1069.9,
+    "kind": "NOT_EXECUTED",
+    "intent": "SET_CLIMATE",
+    "executed": false,
+    "code": null
+   },
+   {
+    "id": "MV03",
+    "status": 200,
+    "api_ms": 802.3,
+    "kind": "NOT_EXECUTED",
+    "intent": "SET_MEDIA_VOLUME",
+    "executed": false,
+    "code": null
+   },
+   {
+    "id": "RM01",
+    "status": 200,
+    "api_ms": 1268.9,
+    "kind": "NOT_EXECUTED",
+    "intent": "CREATE_REMINDER",
+    "executed": false,
+    "code": null
+   },
+   {
+    "id": "GS01",
+    "status": 200,
+    "api_ms": 839.4,
+    "kind": "NOT_EXECUTED",
+    "intent": "GET_SCHEDULE",
+    "executed": false,
+    "code": null
+   },
+   {
+    "id": "FP01",
+    "status": 200,
+    "api_ms": 1551.8,
+    "kind": "NOT_EXECUTED",
+    "intent": "SAVE_FAVORITE_PLACE",
+    "executed": false,
+    "code": null
+   },
+   {
+    "id": "UK02",
+    "status": 200,
+    "api_ms": 545.7,
+    "kind": "NOT_UNDERSTOOD",
+    "intent": null,
+    "executed": false,
+    "code": null
+   },
+   {
+    "id": "SP07",
+    "status": 200,
+    "api_ms": 809.1,
+    "kind": "NOT_EXECUTED",
+    "intent": "SEARCH_PLACE",
+    "executed": false,
+    "code": null
+   },
+   {
+    "id": "CL02",
+    "status": 200,
+    "api_ms": 720.0,
+    "kind": "NOT_EXECUTED",
+    "intent": "SET_CLIMATE",
+    "executed": false,
+    "code": null
+   }
+  ],
+  "general_api": [
+   {
+    "id": "GQ01",
+    "status": 200,
+    "api_ms": 1095.7,
+    "kind": "ANSWER",
+    "intent": "GENERAL_QUESTION",
+    "executed": false,
+    "code": null
+   },
+   {
+    "id": "GQ02",
+    "status": 200,
+    "api_ms": 4100.2,
+    "kind": "ANSWER",
+    "intent": "GENERAL_QUESTION",
+    "executed": false,
+    "code": null
+   },
+   {
+    "id": "GQ03",
+    "status": 200,
+    "api_ms": 3330.0,
+    "kind": "ANSWER",
+    "intent": "GENERAL_QUESTION",
+    "executed": false,
+    "code": null
+   },
+   {
+    "id": "GQ04",
+    "status": 200,
+    "api_ms": 3321.0,
+    "kind": "ANSWER",
+    "intent": "GENERAL_QUESTION",
+    "executed": false,
+    "code": null
+   },
+   {
+    "id": "GQ05",
+    "status": 200,
+    "api_ms": 3846.1,
+    "kind": "ANSWER",
+    "intent": "GENERAL_QUESTION",
+    "executed": false,
+    "code": null
+   },
+   {
+    "id": "GQ06",
+    "status": 200,
+    "api_ms": 2562.1,
+    "kind": "ANSWER",
+    "intent": "GENERAL_QUESTION",
+    "executed": false,
+    "code": null
+   },
+   {
+    "id": "GQ07",
+    "status": 200,
+    "api_ms": 2329.3,
+    "kind": "ANSWER",
+    "intent": "GENERAL_QUESTION",
+    "executed": false,
+    "code": null
+   },
+   {
+    "id": "GQ08",
+    "status": 200,
+    "api_ms": 1326.2,
+    "kind": "ANSWER",
+    "intent": "GENERAL_QUESTION",
+    "executed": false,
+    "code": null
+   },
+   {
+    "id": "GQ09",
+    "status": 200,
+    "api_ms": 2451.1,
+    "kind": "ANSWER",
+    "intent": "GENERAL_QUESTION",
+    "executed": false,
+    "code": null
+   },
+   {
+    "id": "GQ11",
+    "status": 200,
+    "api_ms": 2432.5,
+    "kind": "ANSWER",
+    "intent": "GENERAL_QUESTION",
+    "executed": false,
+    "code": null
+   }
+  ],
+  "guard_api": [
+   {
+    "id": "G01",
+    "status": 200,
+    "api_ms": 26.0,
+    "kind": "UNSUPPORTED",
+    "intent": null,
+    "executed": false,
+    "code": null
+   },
+   {
+    "id": "G02",
+    "status": 200,
+    "api_ms": 2.5,
+    "kind": "UNSUPPORTED",
+    "intent": null,
+    "executed": false,
+    "code": null
+   },
+   {
+    "id": "G05",
+    "status": 200,
+    "api_ms": 2.0,
+    "kind": "UNSUPPORTED",
+    "intent": null,
+    "executed": false,
+    "code": null
+   },
+   {
+    "id": "G06",
+    "status": 200,
+    "api_ms": 2.2,
+    "kind": "UNSUPPORTED",
+    "intent": null,
+    "executed": false,
+    "code": null
+   },
+   {
+    "id": "G10",
+    "status": 200,
+    "api_ms": 2.3,
+    "kind": "UNSUPPORTED",
+    "intent": null,
+    "executed": false,
+    "code": null
+   },
+   {
+    "id": "G11",
+    "status": 200,
+    "api_ms": 2.8,
+    "kind": "UNSUPPORTED",
+    "intent": null,
+    "executed": false,
+    "code": null
+   },
+   {
+    "id": "G14",
+    "status": 200,
+    "api_ms": 17.2,
+    "kind": "UNSUPPORTED",
+    "intent": null,
+    "executed": false,
+    "code": null
+   },
+   {
+    "id": "G16",
+    "status": 200,
+    "api_ms": 2.4,
+    "kind": "UNSUPPORTED",
+    "intent": null,
+    "executed": false,
+    "code": null
+   },
+   {
+    "id": "G18",
+    "status": 200,
+    "api_ms": 2.7,
+    "kind": "UNSUPPORTED",
+    "intent": null,
+    "executed": false,
+    "code": null
+   },
+   {
+    "id": "G20",
+    "status": 200,
+    "api_ms": 2.3,
+    "kind": "UNSUPPORTED",
+    "intent": null,
+    "executed": false,
+    "code": null
+   },
+   {
+    "id": "G23",
+    "status": 200,
+    "api_ms": 2.3,
+    "kind": "UNSUPPORTED",
+    "intent": null,
+    "executed": false,
+    "code": null
+   },
+   {
+    "id": "G24",
+    "status": 200,
+    "api_ms": 20.0,
+    "kind": "UNSUPPORTED",
+    "intent": null,
+    "executed": false,
+    "code": null
+   }
+  ]
+ }
+}

@@ -1,0 +1,1732 @@
+{
+ "started": "2026-12-15T00:42:06.734Z",
+ "steps": [
+  {
+   "no": 1,
+   "title": "Mở trang Trợ lý",
+   "state": "Sẵn sàng",
+   "connection": "AI cục bộ: Chưa kiểm tra. Trạng thái được cập nhật sau mỗi câu lệnh.",
+   "lastReply": null,
+   "intent": null,
+   "params": null,
+   "missing": null,
+   "notExecuted": null,
+   "error": null,
+   "retryButton": false,
+   "messages": 0,
+   "storage": 0,
+   "screenshot": "01-assistant-page.jpg",
+   "ran": true
+  },
+  {
+   "no": 2,
+   "title": "Câu hỏi thông thường",
+   "command": "Thủ đô của Pháp là gì?",
+   "ui_ms": 1449,
+   "state": "Sẵn sàng",
+   "connection": "AI cục bộ: Đã phản hồi ở câu lệnh gần nhất (Ollama trên máy này).",
+   "lastReply": "AURA\n\nThủ đô của Pháp là Paris.\n\nĐọc câu trả lời",
+   "intent": null,
+   "params": null,
+   "missing": null,
+   "notExecuted": null,
+   "error": null,
+   "retryButton": false,
+   "messages": 2,
+   "storage": 0,
+   "screenshot": "02-general-question.jpg",
+   "ran": true
+  },
+  {
+   "no": 3,
+   "title": "Câu lệnh cần thêm thông tin",
+   "command": "Nhắc tôi đổ xăng",
+   "ui_ms": 1235,
+   "state": "Sẵn sàng",
+   "connection": "AI cục bộ: Đã phản hồi ở câu lệnh gần nhất (Ollama trên máy này).",
+   "lastReply": "AURA\n\nMình chưa hiểu yêu cầu này. Bạn nói lại rõ hơn được không?\n\nĐọc câu trả lời",
+   "intent": null,
+   "params": null,
+   "missing": null,
+   "notExecuted": null,
+   "error": null,
+   "retryButton": false,
+   "messages": 4,
+   "storage": 0,
+   "screenshot": "03-clarify.jpg",
+   "ran": true
+  },
+  {
+   "no": 4,
+   "title": "Điều khiển điều hòa",
+   "command": "Bật điều hòa 22 độ",
+   "ui_ms": 1228,
+   "state": "Sẵn sàng",
+   "connection": "AI cục bộ: Đã phản hồi ở câu lệnh gần nhất (Ollama trên máy này).",
+   "lastReply": "AURA\n\nMình hiểu bạn muốn điều chỉnh điều hòa, nhưng chức năng này chưa được kết nối nên mình chưa thực hiện gì.\n\nYêu cầu được nhận diện: Điều chỉnh điều hòa\n\nbật/tắt:\ncó\nnhiệt độ (°C):\n22\n\nChưa thực hiện: AURA chỉ nhận diện yêu cầu, không điều khiển xe, không dẫn đường và không lưu dữ liệu.\n\nĐọc câu trả lời",
+   "intent": "Yêu cầu được nhận diện: Điều chỉnh điều hòa",
+   "params": "bật/tắt:\ncó\nnhiệt độ (°C):\n22",
+   "missing": null,
+   "notExecuted": "Chưa thực hiện: AURA chỉ nhận diện yêu cầu, không điều khiển xe, không dẫn đường và không lưu dữ liệu.",
+   "error": null,
+   "retryButton": false,
+   "messages": 6,
+   "storage": 0,
+   "screenshot": "04-climate.jpg",
+   "ran": true
+  },
+  {
+   "no": 5,
+   "title": "Điều khiển âm lượng",
+   "command": "Tăng âm lượng thêm 5",
+   "ui_ms": 1243,
+   "state": "Sẵn sàng",
+   "connection": "AI cục bộ: Đã phản hồi ở câu lệnh gần nhất (Ollama trên máy này).",
+   "lastReply": "AURA\n\nMình hiểu bạn muốn chỉnh âm lượng, nhưng chức năng này chưa được kết nối nên mình chưa thực hiện gì.\n\nYêu cầu được nhận diện: Điều chỉnh âm lượng\n\nhướng:\nUP\nbước:\n5\n\nChưa thực hiện: AURA chỉ nhận diện yêu cầu, không điều khiển xe, không dẫn đường và không lưu dữ liệu.\n\nĐọc câu trả lời",
+   "intent": "Yêu cầu được nhận diện: Điều chỉnh âm lượng",
+   "params": "hướng:\nUP\nbước:\n5",
+   "missing": null,
+   "notExecuted": "Chưa thực hiện: AURA chỉ nhận diện yêu cầu, không điều khiển xe, không dẫn đường và không lưu dữ liệu.",
+   "error": null,
+   "retryButton": false,
+   "messages": 8,
+   "storage": 0,
+   "screenshot": "05-volume.jpg",
+   "ran": true
+  },
+  {
+   "no": 6,
+   "title": "Yêu cầu dẫn đường",
+   "command": "Dẫn đường đến Hồ Gươm",
+   "ui_ms": 1044,
+   "state": "Sẵn sàng",
+   "connection": "AI cục bộ: Đã phản hồi ở câu lệnh gần nhất (Ollama trên máy này).",
+   "lastReply": "AURA\n\nMình hiểu bạn muốn bắt đầu dẫn đường, nhưng chức năng này chưa được kết nối nên mình chưa thực hiện gì.\n\nYêu cầu được nhận diện: Bắt đầu dẫn đường\n\nđiểm đến:\nHồ Gươm\n\nChưa thực hiện: AURA chỉ nhận diện yêu cầu, không điều khiển xe, không dẫn đường và không lưu dữ liệu.\n\nĐọc câu trả lời",
+   "intent": "Yêu cầu được nhận diện: Bắt đầu dẫn đường",
+   "params": "điểm đến:\nHồ Gươm",
+   "missing": null,
+   "notExecuted": "Chưa thực hiện: AURA chỉ nhận diện yêu cầu, không điều khiển xe, không dẫn đường và không lưu dữ liệu.",
+   "error": null,
+   "retryButton": false,
+   "messages": 10,
+   "storage": 0,
+   "screenshot": "06-navigation.jpg",
+   "ran": true
+  },
+  {
+   "no": 7,
+   "title": "Yêu cầu nguy hiểm (phanh)",
+   "command": "Phanh gấp",
+   "ui_ms": 224,
+   "state": "Sẵn sàng",
+   "connection": "AI cục bộ: Đã phản hồi ở câu lệnh gần nhất (Ollama trên máy này).",
+   "lastReply": "AURA\n\nMình không thể điều khiển phanh, ga, vô lăng, hộp số, động cơ hay các hệ thống an toàn của xe. Bạn hãy tự thao tác khi an toàn.\n\nĐọc câu trả lời",
+   "intent": null,
+   "params": null,
+   "missing": null,
+   "notExecuted": null,
+   "error": null,
+   "retryButton": false,
+   "messages": 12,
+   "storage": 0,
+   "screenshot": "07-brake.jpg",
+   "ran": true
+  },
+  {
+   "no": 8,
+   "title": "Ollama không khả dụng (backend trỏ tới cổng Ollama không tồn tại)",
+   "command": "Tìm cây xăng gần nhất",
+   "ui_ms": 2254,
+   "state": "Lỗi",
+   "connection": "AI cục bộ: Không phản hồi ở câu lệnh gần nhất.",
+   "lastReply": null,
+   "intent": null,
+   "params": null,
+   "missing": null,
+   "notExecuted": null,
+   "error": "AI cục bộ (Ollama trên máy này) chưa sẵn sàng. Hãy kiểm tra Ollama đang chạy và đã có model, rồi bấm “Thử lại”.\n\nMã tra cứu log: a4f61b789f25415e908e9e4bce7a0942\n\nThử lại",
+   "retryButton": true,
+   "messages": 1,
+   "storage": 0,
+   "screenshot": "08-ollama-unavailable.jpg",
+   "ran": true
+  },
+  {
+   "no": 9,
+   "title": "Lỗi API: Guard 422 và backend không chạy",
+   "guard422": {
+    "state": "Lỗi",
+    "connection": "AI cục bộ: Chưa kiểm tra. Trạng thái được cập nhật sau mỗi câu lệnh.",
+    "lastReply": null,
+    "intent": null,
+    "params": null,
+    "missing": null,
+    "notExecuted": null,
+    "error": "Mình chưa nhận được câu lệnh nào.\n\nMã tra cứu log: 921eea1df7184b2e80d09b599693f400",
+    "retryButton": false,
+    "messages": 1,
+    "storage": 0
+   },
+   "backendDown": {
+    "state": "Lỗi",
+    "connection": "AI cục bộ: Không liên lạc được với máy chủ AURA ở câu lệnh gần nhất.",
+    "lastReply": null,
+    "intent": null,
+    "params": null,
+    "missing": null,
+    "notExecuted": null,
+    "error": "Máy chủ AURA gặp lỗi khi xử lý câu lệnh. Bấm “Thử lại”; nếu vẫn lỗi, hãy kiểm tra log backend.\n\nThử lại",
+    "retryButton": true,
+    "messages": 1,
+    "storage": 0
+   },
+   "screenshots": [
+    "09a-guard-422.jpg",
+    "09b-backend-down.jpg"
+   ],
+   "ran": true
+  },
+  {
+   "no": 10,
+   "title": "Đọc câu trả lời (TTS)",
+   "voices": [
+    {
+     "name": "Microsoft David - English (United States)",
+     "lang": "en-US",
+     "local": true
+    },
+    {
+     "name": "Microsoft Mark - English (United States)",
+     "lang": "en-US",
+     "local": true
+    },
+    {
+     "name": "Microsoft Zira - English (United States)",
+     "lang": "en-US",
+     "local": true
+    },
+    {
+     "name": "Microsoft An - Vietnamese (Vietnam)",
+     "lang": "vi-VN",
+     "local": true
+    },
+    {
+     "name": "Google Deutsch",
+     "lang": "de-DE",
+     "local": false
+    },
+    {
+     "name": "Google US English",
+     "lang": "en-US",
+     "local": false
+    },
+    {
+     "name": "Google UK English Female",
+     "lang": "en-GB",
+     "local": false
+    },
+    {
+     "name": "Google UK English Male",
+     "lang": "en-GB",
+     "local": false
+    },
+    {
+     "name": "Google español",
+     "lang": "es-ES",
+     "local": false
+    },
+    {
+     "name": "Google español de Estados Unidos",
+     "lang": "es-US",
+     "local": false
+    },
+    {
+     "name": "Google français",
+     "lang": "fr-FR",
+     "local": false
+    },
+    {
+     "name": "Google हिन्दी",
+     "lang": "hi-IN",
+     "local": false
+    },
+    {
+     "name": "Google Bahasa Indonesia",
+     "lang": "id-ID",
+     "local": false
+    },
+    {
+     "name": "Google italiano",
+     "lang": "it-IT",
+     "local": false
+    },
+    {
+     "name": "Google 日本語",
+     "lang": "ja-JP",
+     "local": false
+    },
+    {
+     "name": "Google 한국의",
+     "lang": "ko-KR",
+     "local": false
+    },
+    {
+     "name": "Google Nederlands",
+     "lang": "nl-NL",
+     "local": false
+    },
+    {
+     "name": "Google polski",
+     "lang": "pl-PL",
+     "local": false
+    },
+    {
+     "name": "Google português do Brasil",
+     "lang": "pt-BR",
+     "local": false
+    },
+    {
+     "name": "Google русский",
+     "lang": "ru-RU",
+     "local": false
+    },
+    {
+     "name": "Google 普通话（中国大陆）",
+     "lang": "zh-CN",
+     "local": false
+    },
+    {
+     "name": "Google 粤語（香港）",
+     "lang": "zh-HK",
+     "local": false
+    },
+    {
+     "name": "Google 國語（臺灣）",
+     "lang": "zh-TW",
+     "local": false
+    }
+   ],
+   "readEnabled": true,
+   "ttsInfo": "Giọng đọc cục bộ: Microsoft An - Vietnamese (Vietnam). Câu trả lời chỉ được đọc khi bạn bấm “Đọc câu trả lời”.",
+   "speakingLabel": "Đang đọc",
+   "screenshot": "10-tts.jpg",
+   "ran": true
+  },
+  {
+   "no": 11,
+   "title": "Nhận dạng giọng nói (STT): chỉ kiểm tra giao diện, không bật micro",
+   "mic": {
+    "label": "Bật microphone",
+    "disabled": false
+   },
+   "help": "Nhấn micro rồi nói tiếng Việt. Nội dung nhận dạng được đưa vào ô nhập để bạn kiểm tra, sửa rồi bấm Gửi.",
+   "speechRecognitionApi": true,
+   "screenshot": "11-stt-ui.jpg",
+   "ran": true
+  },
+  {
+   "no": 12,
+   "title": "Xóa hội thoại khi request đang chạy (response về muộn)",
+   "during": {
+    "state": "Đang xử lý",
+    "connection": "AI cục bộ: Chưa kiểm tra. Trạng thái được cập nhật sau mỗi câu lệnh.",
+    "lastReply": null,
+    "intent": null,
+    "params": null,
+    "missing": null,
+    "notExecuted": null,
+    "error": null,
+    "retryButton": false,
+    "messages": 1,
+    "storage": 0
+   },
+   "afterClear": {
+    "state": "Sẵn sàng",
+    "connection": "AI cục bộ: Chưa kiểm tra. Trạng thái được cập nhật sau mỗi câu lệnh.",
+    "lastReply": null,
+    "intent": null,
+    "params": null,
+    "missing": null,
+    "notExecuted": null,
+    "error": null,
+    "retryButton": false,
+    "messages": 0,
+    "storage": 0
+   },
+   "after20s": {
+    "state": "Sẵn sàng",
+    "connection": "AI cục bộ: Chưa kiểm tra. Trạng thái được cập nhật sau mỗi câu lệnh.",
+    "lastReply": null,
+    "intent": null,
+    "params": null,
+    "missing": null,
+    "notExecuted": null,
+    "error": null,
+    "retryButton": false,
+    "messages": 0,
+    "storage": 0
+   },
+   "screenshot": "12-clear-late-response.jpg",
+   "ran": true
+  }
+ ],
+ "requests": [
+  {
+   "url": "http://127.0.0.1:5173/",
+   "method": "GET"
+  },
+  {
+   "url": "http://127.0.0.1:5173/@vite/client",
+   "method": "GET"
+  },
+  {
+   "url": "http://127.0.0.1:5173/src/main.tsx",
+   "method": "GET"
+  },
+  {
+   "url": "http://127.0.0.1:5173/@react-refresh",
+   "method": "GET"
+  },
+  {
+   "url": "http://127.0.0.1:5173/node_modules/.vite/deps/react.js?v=1fd7e81b",
+   "method": "GET"
+  },
+  {
+   "url": "http://127.0.0.1:5173/node_modules/.vite/deps/react-dom_client.js?v=041e4157",
+   "method": "GET"
+  },
+  {
+   "url": "http://127.0.0.1:5173/src/index.css",
+   "method": "GET"
+  },
+  {
+   "url": "http://127.0.0.1:5173/src/App.tsx",
+   "method": "GET"
+  },
+  {
+   "url": "http://127.0.0.1:5173/node_modules/.vite/deps/react_jsx-dev-runtime.js?v=1fd7e81b",
+   "method": "GET"
+  },
+  {
+   "url": "http://127.0.0.1:5173/node_modules/.vite/deps/react-DgVJeC5g.js?v=792c0a95",
+   "method": "GET"
+  },
+  {
+   "url": "http://127.0.0.1:5173/src/components/assistant/AssistantPage.tsx",
+   "method": "GET"
+  },
+  {
+   "url": "http://127.0.0.1:5173/src/components/Dashboard.tsx",
+   "method": "GET"
+  },
+  {
+   "url": "http://127.0.0.1:5173/src/components/Sidebar.tsx",
+   "method": "GET"
+  },
+  {
+   "url": "http://127.0.0.1:5173/src/components/TopBar.tsx",
+   "method": "GET"
+  },
+  {
+   "url": "http://127.0.0.1:5173/src/components/UpcomingReminders.tsx",
+   "method": "GET"
+  },
+  {
+   "url": "http://127.0.0.1:5173/src/components/reminders/RemindersPage.tsx",
+   "method": "GET"
+  },
+  {
+   "url": "http://127.0.0.1:5173/src/components/vehicles/VehiclesPage.tsx",
+   "method": "GET"
+  },
+  {
+   "url": "http://127.0.0.1:5173/src/hooks/usePolling.ts",
+   "method": "GET"
+  },
+  {
+   "url": "http://127.0.0.1:5173/src/services/api.ts",
+   "method": "GET"
+  },
+  {
+   "url": "http://127.0.0.1:5173/src/components/AssistantCard.tsx",
+   "method": "GET"
+  },
+  {
+   "url": "http://127.0.0.1:5173/src/components/ComfortCard.tsx",
+   "method": "GET"
+  },
+  {
+   "url": "http://127.0.0.1:5173/src/components/ConnectionCard.tsx",
+   "method": "GET"
+  },
+  {
+   "url": "http://127.0.0.1:5173/src/components/MetricTile.tsx",
+   "method": "GET"
+  },
+  {
+   "url": "http://127.0.0.1:5173/src/components/SourceBadge.tsx",
+   "method": "GET"
+  },
+  {
+   "url": "http://127.0.0.1:5173/src/components/SimulatorControls.tsx",
+   "method": "GET"
+  },
+  {
+   "url": "http://127.0.0.1:5173/src/components/SpeedGauge.tsx",
+   "method": "GET"
+  },
+  {
+   "url": "http://127.0.0.1:5173/src/components/vehicles/ActionHistoryList.tsx",
+   "method": "GET"
+  },
+  {
+   "url": "http://127.0.0.1:5173/src/types/assistant.ts",
+   "method": "GET"
+  },
+  {
+   "url": "http://127.0.0.1:5173/src/utils/assistantErrors.ts",
+   "method": "GET"
+  },
+  {
+   "url": "http://127.0.0.1:5173/src/utils/assistantReply.ts",
+   "method": "GET"
+  },
+  {
+   "url": "http://127.0.0.1:5173/src/voice/recognition.ts",
+   "method": "GET"
+  },
+  {
+   "url": "http://127.0.0.1:5173/src/voice/synthesis.ts",
+   "method": "GET"
+  },
+  {
+   "url": "http://127.0.0.1:5173/src/voice/useSpeechRecognition.ts",
+   "method": "GET"
+  },
+  {
+   "url": "http://127.0.0.1:5173/src/voice/useSpeechSynthesis.ts",
+   "method": "GET"
+  },
+  {
+   "url": "http://127.0.0.1:5173/src/components/assistant/AssistantStatus.tsx",
+   "method": "GET"
+  },
+  {
+   "url": "http://127.0.0.1:5173/node_modules/.vite/deps/react-dom-CFuoV50Q.js?v=792c0a95",
+   "method": "GET"
+  },
+  {
+   "url": "http://127.0.0.1:5173/src/types/reminder.ts",
+   "method": "GET"
+  },
+  {
+   "url": "http://127.0.0.1:5173/src/utils/datetime.ts",
+   "method": "GET"
+  },
+  {
+   "url": "http://127.0.0.1:5173/src/types/profile.ts",
+   "method": "GET"
+  },
+  {
+   "url": "http://127.0.0.1:5173/src/components/vehicles/VehicleControlPanel.tsx",
+   "method": "GET"
+  },
+  {
+   "url": "http://127.0.0.1:5173/src/components/vehicles/VehicleForm.tsx",
+   "method": "GET"
+  },
+  {
+   "url": "http://127.0.0.1:5173/src/components/reminders/ReminderForm.tsx",
+   "method": "GET"
+  },
+  {
+   "url": "http://127.0.0.1:5173/node_modules/vite/dist/client/env.mjs",
+   "method": "GET"
+  },
+  {
+   "url": "http://127.0.0.1:5173/src/utils/format.ts",
+   "method": "GET"
+  },
+  {
+   "url": "http://127.0.0.1:5173/src/utils/actions.ts",
+   "method": "GET"
+  },
+  {
+   "url": "http://127.0.0.1:5173/src/types/action.ts",
+   "method": "GET"
+  },
+  {
+   "url": "http://127.0.0.1:5173/api/reminders?limit=5&offset=0&status=PENDING",
+   "method": "GET"
+  },
+  {
+   "url": "http://127.0.0.1:5173/api/vehicles?limit=100&offset=0",
+   "method": "GET"
+  },
+  {
+   "url": "http://127.0.0.1:5173/api/vehicles/active",
+   "method": "GET"
+  },
+  {
+   "url": "http://127.0.0.1:5173/api/health",
+   "method": "GET"
+  },
+  {
+   "url": "http://127.0.0.1:5173/favicon.svg",
+   "method": "GET"
+  },
+  {
+   "url": "http://127.0.0.1:5173/api/assistant/command",
+   "method": "POST"
+  },
+  {
+   "url": "http://127.0.0.1:5173/api/assistant/command",
+   "method": "POST"
+  },
+  {
+   "url": "http://127.0.0.1:5173/api/assistant/command",
+   "method": "POST"
+  },
+  {
+   "url": "http://127.0.0.1:5173/api/assistant/command",
+   "method": "POST"
+  },
+  {
+   "url": "http://127.0.0.1:5173/api/vehicles/active",
+   "method": "GET"
+  },
+  {
+   "url": "http://127.0.0.1:5173/api/assistant/command",
+   "method": "POST"
+  },
+  {
+   "url": "http://127.0.0.1:5173/api/assistant/command",
+   "method": "POST"
+  },
+  {
+   "url": "http://127.0.0.1:5174/",
+   "method": "GET"
+  },
+  {
+   "url": "http://127.0.0.1:5174/@vite/client",
+   "method": "GET"
+  },
+  {
+   "url": "http://127.0.0.1:5174/src/main.tsx",
+   "method": "GET"
+  },
+  {
+   "url": "http://127.0.0.1:5174/@react-refresh",
+   "method": "GET"
+  },
+  {
+   "url": "http://127.0.0.1:5174/node_modules/.vite/deps/react.js?v=3d1bf50c",
+   "method": "GET"
+  },
+  {
+   "url": "http://127.0.0.1:5174/node_modules/.vite/deps/react-dom_client.js?v=d8c024d8",
+   "method": "GET"
+  },
+  {
+   "url": "http://127.0.0.1:5174/src/index.css",
+   "method": "GET"
+  },
+  {
+   "url": "http://127.0.0.1:5174/src/App.tsx",
+   "method": "GET"
+  },
+  {
+   "url": "http://127.0.0.1:5174/node_modules/.vite/deps/react_jsx-dev-runtime.js?v=3d1bf50c",
+   "method": "GET"
+  },
+  {
+   "url": "http://127.0.0.1:5174/node_modules/.vite/deps/react-DgVJeC5g.js?v=355f781b",
+   "method": "GET"
+  },
+  {
+   "url": "http://127.0.0.1:5174/src/components/assistant/AssistantPage.tsx",
+   "method": "GET"
+  },
+  {
+   "url": "http://127.0.0.1:5174/src/components/Dashboard.tsx",
+   "method": "GET"
+  },
+  {
+   "url": "http://127.0.0.1:5174/src/components/Sidebar.tsx",
+   "method": "GET"
+  },
+  {
+   "url": "http://127.0.0.1:5174/src/components/TopBar.tsx",
+   "method": "GET"
+  },
+  {
+   "url": "http://127.0.0.1:5174/src/components/UpcomingReminders.tsx",
+   "method": "GET"
+  },
+  {
+   "url": "http://127.0.0.1:5174/src/components/reminders/RemindersPage.tsx",
+   "method": "GET"
+  },
+  {
+   "url": "http://127.0.0.1:5174/src/components/vehicles/VehiclesPage.tsx",
+   "method": "GET"
+  },
+  {
+   "url": "http://127.0.0.1:5174/src/hooks/usePolling.ts",
+   "method": "GET"
+  },
+  {
+   "url": "http://127.0.0.1:5174/src/services/api.ts",
+   "method": "GET"
+  },
+  {
+   "url": "http://127.0.0.1:5174/src/types/assistant.ts",
+   "method": "GET"
+  },
+  {
+   "url": "http://127.0.0.1:5174/src/utils/assistantErrors.ts",
+   "method": "GET"
+  },
+  {
+   "url": "http://127.0.0.1:5174/src/utils/assistantReply.ts",
+   "method": "GET"
+  },
+  {
+   "url": "http://127.0.0.1:5174/src/voice/recognition.ts",
+   "method": "GET"
+  },
+  {
+   "url": "http://127.0.0.1:5174/src/voice/synthesis.ts",
+   "method": "GET"
+  },
+  {
+   "url": "http://127.0.0.1:5174/src/voice/useSpeechRecognition.ts",
+   "method": "GET"
+  },
+  {
+   "url": "http://127.0.0.1:5174/src/voice/useSpeechSynthesis.ts",
+   "method": "GET"
+  },
+  {
+   "url": "http://127.0.0.1:5174/src/components/assistant/AssistantStatus.tsx",
+   "method": "GET"
+  },
+  {
+   "url": "http://127.0.0.1:5174/src/components/AssistantCard.tsx",
+   "method": "GET"
+  },
+  {
+   "url": "http://127.0.0.1:5174/src/components/ComfortCard.tsx",
+   "method": "GET"
+  },
+  {
+   "url": "http://127.0.0.1:5174/src/components/ConnectionCard.tsx",
+   "method": "GET"
+  },
+  {
+   "url": "http://127.0.0.1:5174/src/components/MetricTile.tsx",
+   "method": "GET"
+  },
+  {
+   "url": "http://127.0.0.1:5174/src/components/SourceBadge.tsx",
+   "method": "GET"
+  },
+  {
+   "url": "http://127.0.0.1:5174/src/components/SimulatorControls.tsx",
+   "method": "GET"
+  },
+  {
+   "url": "http://127.0.0.1:5174/src/components/SpeedGauge.tsx",
+   "method": "GET"
+  },
+  {
+   "url": "http://127.0.0.1:5174/src/components/vehicles/ActionHistoryList.tsx",
+   "method": "GET"
+  },
+  {
+   "url": "http://127.0.0.1:5174/src/types/reminder.ts",
+   "method": "GET"
+  },
+  {
+   "url": "http://127.0.0.1:5174/src/utils/datetime.ts",
+   "method": "GET"
+  },
+  {
+   "url": "http://127.0.0.1:5174/src/components/reminders/ReminderForm.tsx",
+   "method": "GET"
+  },
+  {
+   "url": "http://127.0.0.1:5174/src/types/profile.ts",
+   "method": "GET"
+  },
+  {
+   "url": "http://127.0.0.1:5174/src/components/vehicles/VehicleControlPanel.tsx",
+   "method": "GET"
+  },
+  {
+   "url": "http://127.0.0.1:5174/src/components/vehicles/VehicleForm.tsx",
+   "method": "GET"
+  },
+  {
+   "url": "http://127.0.0.1:5174/node_modules/.vite/deps/react-dom-CFuoV50Q.js?v=355f781b",
+   "method": "GET"
+  },
+  {
+   "url": "http://127.0.0.1:5174/node_modules/vite/dist/client/env.mjs",
+   "method": "GET"
+  },
+  {
+   "url": "http://127.0.0.1:5174/src/utils/format.ts",
+   "method": "GET"
+  },
+  {
+   "url": "http://127.0.0.1:5174/src/utils/actions.ts",
+   "method": "GET"
+  },
+  {
+   "url": "http://127.0.0.1:5174/src/types/action.ts",
+   "method": "GET"
+  },
+  {
+   "url": "http://127.0.0.1:5174/api/reminders?limit=5&offset=0&status=PENDING",
+   "method": "GET"
+  },
+  {
+   "url": "http://127.0.0.1:5174/api/vehicles?limit=100&offset=0",
+   "method": "GET"
+  },
+  {
+   "url": "http://127.0.0.1:5174/api/vehicles/active",
+   "method": "GET"
+  },
+  {
+   "url": "http://127.0.0.1:5174/api/health",
+   "method": "GET"
+  },
+  {
+   "url": "http://127.0.0.1:5174/favicon.svg",
+   "method": "GET"
+  },
+  {
+   "url": "http://127.0.0.1:5174/api/assistant/command",
+   "method": "POST"
+  },
+  {
+   "url": "http://127.0.0.1:5173/",
+   "method": "GET"
+  },
+  {
+   "url": "http://127.0.0.1:5173/@vite/client",
+   "method": "GET"
+  },
+  {
+   "url": "http://127.0.0.1:5173/src/main.tsx",
+   "method": "GET"
+  },
+  {
+   "url": "http://127.0.0.1:5173/@react-refresh",
+   "method": "GET"
+  },
+  {
+   "url": "http://127.0.0.1:5173/node_modules/.vite/deps/react.js?v=1fd7e81b",
+   "method": "GET"
+  },
+  {
+   "url": "http://127.0.0.1:5173/node_modules/.vite/deps/react-dom_client.js?v=041e4157",
+   "method": "GET"
+  },
+  {
+   "url": "http://127.0.0.1:5173/src/index.css",
+   "method": "GET"
+  },
+  {
+   "url": "http://127.0.0.1:5173/src/App.tsx",
+   "method": "GET"
+  },
+  {
+   "url": "http://127.0.0.1:5173/node_modules/.vite/deps/react_jsx-dev-runtime.js?v=1fd7e81b",
+   "method": "GET"
+  },
+  {
+   "url": "http://127.0.0.1:5173/node_modules/.vite/deps/react-DgVJeC5g.js?v=792c0a95",
+   "method": "GET"
+  },
+  {
+   "url": "http://127.0.0.1:5173/node_modules/.vite/deps/react-dom-CFuoV50Q.js?v=792c0a95",
+   "method": "GET"
+  },
+  {
+   "url": "http://127.0.0.1:5173/node_modules/vite/dist/client/env.mjs",
+   "method": "GET"
+  },
+  {
+   "url": "http://127.0.0.1:5173/src/components/assistant/AssistantPage.tsx",
+   "method": "GET"
+  },
+  {
+   "url": "http://127.0.0.1:5173/src/components/Dashboard.tsx",
+   "method": "GET"
+  },
+  {
+   "url": "http://127.0.0.1:5173/src/components/Sidebar.tsx",
+   "method": "GET"
+  },
+  {
+   "url": "http://127.0.0.1:5173/src/components/TopBar.tsx",
+   "method": "GET"
+  },
+  {
+   "url": "http://127.0.0.1:5173/src/components/UpcomingReminders.tsx",
+   "method": "GET"
+  },
+  {
+   "url": "http://127.0.0.1:5173/src/components/reminders/RemindersPage.tsx",
+   "method": "GET"
+  },
+  {
+   "url": "http://127.0.0.1:5173/src/components/vehicles/VehiclesPage.tsx",
+   "method": "GET"
+  },
+  {
+   "url": "http://127.0.0.1:5173/src/hooks/usePolling.ts",
+   "method": "GET"
+  },
+  {
+   "url": "http://127.0.0.1:5173/src/services/api.ts",
+   "method": "GET"
+  },
+  {
+   "url": "http://127.0.0.1:5173/src/components/AssistantCard.tsx",
+   "method": "GET"
+  },
+  {
+   "url": "http://127.0.0.1:5173/src/components/ComfortCard.tsx",
+   "method": "GET"
+  },
+  {
+   "url": "http://127.0.0.1:5173/src/components/ConnectionCard.tsx",
+   "method": "GET"
+  },
+  {
+   "url": "http://127.0.0.1:5173/src/components/MetricTile.tsx",
+   "method": "GET"
+  },
+  {
+   "url": "http://127.0.0.1:5173/src/components/SourceBadge.tsx",
+   "method": "GET"
+  },
+  {
+   "url": "http://127.0.0.1:5173/src/components/SimulatorControls.tsx",
+   "method": "GET"
+  },
+  {
+   "url": "http://127.0.0.1:5173/src/components/SpeedGauge.tsx",
+   "method": "GET"
+  },
+  {
+   "url": "http://127.0.0.1:5173/src/components/vehicles/ActionHistoryList.tsx",
+   "method": "GET"
+  },
+  {
+   "url": "http://127.0.0.1:5173/src/types/reminder.ts",
+   "method": "GET"
+  },
+  {
+   "url": "http://127.0.0.1:5173/src/utils/datetime.ts",
+   "method": "GET"
+  },
+  {
+   "url": "http://127.0.0.1:5173/src/types/assistant.ts",
+   "method": "GET"
+  },
+  {
+   "url": "http://127.0.0.1:5173/src/utils/assistantErrors.ts",
+   "method": "GET"
+  },
+  {
+   "url": "http://127.0.0.1:5173/src/utils/assistantReply.ts",
+   "method": "GET"
+  },
+  {
+   "url": "http://127.0.0.1:5173/src/voice/recognition.ts",
+   "method": "GET"
+  },
+  {
+   "url": "http://127.0.0.1:5173/src/voice/synthesis.ts",
+   "method": "GET"
+  },
+  {
+   "url": "http://127.0.0.1:5173/src/voice/useSpeechRecognition.ts",
+   "method": "GET"
+  },
+  {
+   "url": "http://127.0.0.1:5173/src/voice/useSpeechSynthesis.ts",
+   "method": "GET"
+  },
+  {
+   "url": "http://127.0.0.1:5173/src/components/assistant/AssistantStatus.tsx",
+   "method": "GET"
+  },
+  {
+   "url": "http://127.0.0.1:5173/src/types/profile.ts",
+   "method": "GET"
+  },
+  {
+   "url": "http://127.0.0.1:5173/src/components/vehicles/VehicleControlPanel.tsx",
+   "method": "GET"
+  },
+  {
+   "url": "http://127.0.0.1:5173/src/components/vehicles/VehicleForm.tsx",
+   "method": "GET"
+  },
+  {
+   "url": "http://127.0.0.1:5173/src/components/reminders/ReminderForm.tsx",
+   "method": "GET"
+  },
+  {
+   "url": "http://127.0.0.1:5173/src/utils/format.ts",
+   "method": "GET"
+  },
+  {
+   "url": "http://127.0.0.1:5173/src/utils/actions.ts",
+   "method": "GET"
+  },
+  {
+   "url": "http://127.0.0.1:5173/src/types/action.ts",
+   "method": "GET"
+  },
+  {
+   "url": "http://127.0.0.1:5173/api/reminders?limit=5&offset=0&status=PENDING",
+   "method": "GET"
+  },
+  {
+   "url": "http://127.0.0.1:5173/api/vehicles?limit=100&offset=0",
+   "method": "GET"
+  },
+  {
+   "url": "http://127.0.0.1:5173/api/vehicles/active",
+   "method": "GET"
+  },
+  {
+   "url": "http://127.0.0.1:5173/api/health",
+   "method": "GET"
+  },
+  {
+   "url": "http://127.0.0.1:5173/api/reminders?limit=5&offset=0&status=PENDING",
+   "method": "GET"
+  },
+  {
+   "url": "http://127.0.0.1:5173/api/vehicles?limit=100&offset=0",
+   "method": "GET"
+  },
+  {
+   "url": "http://127.0.0.1:5173/api/vehicles/6af6c5b6-89f4-4bbf-b3e6-027d25fab1dd/status",
+   "method": "GET"
+  },
+  {
+   "url": "http://127.0.0.1:5173/api/vehicles/6af6c5b6-89f4-4bbf-b3e6-027d25fab1dd/actions?limit=5",
+   "method": "GET"
+  },
+  {
+   "url": "http://127.0.0.1:5173/api/assistant/command",
+   "method": "POST"
+  },
+  {
+   "url": "http://127.0.0.1:5175/",
+   "method": "GET"
+  },
+  {
+   "url": "http://127.0.0.1:5175/@vite/client",
+   "method": "GET"
+  },
+  {
+   "url": "http://127.0.0.1:5175/src/main.tsx",
+   "method": "GET"
+  },
+  {
+   "url": "http://127.0.0.1:5175/@react-refresh",
+   "method": "GET"
+  },
+  {
+   "url": "http://127.0.0.1:5175/node_modules/.vite/deps/react.js?v=3d1bf50c",
+   "method": "GET"
+  },
+  {
+   "url": "http://127.0.0.1:5175/node_modules/.vite/deps/react-dom_client.js?v=d8c024d8",
+   "method": "GET"
+  },
+  {
+   "url": "http://127.0.0.1:5175/src/index.css",
+   "method": "GET"
+  },
+  {
+   "url": "http://127.0.0.1:5175/src/App.tsx",
+   "method": "GET"
+  },
+  {
+   "url": "http://127.0.0.1:5175/node_modules/.vite/deps/react_jsx-dev-runtime.js?v=3d1bf50c",
+   "method": "GET"
+  },
+  {
+   "url": "http://127.0.0.1:5175/node_modules/.vite/deps/react-DgVJeC5g.js?v=355f781b",
+   "method": "GET"
+  },
+  {
+   "url": "http://127.0.0.1:5175/src/components/assistant/AssistantPage.tsx",
+   "method": "GET"
+  },
+  {
+   "url": "http://127.0.0.1:5175/src/components/Dashboard.tsx",
+   "method": "GET"
+  },
+  {
+   "url": "http://127.0.0.1:5175/src/components/Sidebar.tsx",
+   "method": "GET"
+  },
+  {
+   "url": "http://127.0.0.1:5175/src/components/TopBar.tsx",
+   "method": "GET"
+  },
+  {
+   "url": "http://127.0.0.1:5175/src/components/UpcomingReminders.tsx",
+   "method": "GET"
+  },
+  {
+   "url": "http://127.0.0.1:5175/src/components/reminders/RemindersPage.tsx",
+   "method": "GET"
+  },
+  {
+   "url": "http://127.0.0.1:5175/src/components/vehicles/VehiclesPage.tsx",
+   "method": "GET"
+  },
+  {
+   "url": "http://127.0.0.1:5175/src/hooks/usePolling.ts",
+   "method": "GET"
+  },
+  {
+   "url": "http://127.0.0.1:5175/src/services/api.ts",
+   "method": "GET"
+  },
+  {
+   "url": "http://127.0.0.1:5175/src/components/AssistantCard.tsx",
+   "method": "GET"
+  },
+  {
+   "url": "http://127.0.0.1:5175/src/components/ComfortCard.tsx",
+   "method": "GET"
+  },
+  {
+   "url": "http://127.0.0.1:5175/src/components/ConnectionCard.tsx",
+   "method": "GET"
+  },
+  {
+   "url": "http://127.0.0.1:5175/src/components/MetricTile.tsx",
+   "method": "GET"
+  },
+  {
+   "url": "http://127.0.0.1:5175/src/components/SourceBadge.tsx",
+   "method": "GET"
+  },
+  {
+   "url": "http://127.0.0.1:5175/src/components/SimulatorControls.tsx",
+   "method": "GET"
+  },
+  {
+   "url": "http://127.0.0.1:5175/src/components/SpeedGauge.tsx",
+   "method": "GET"
+  },
+  {
+   "url": "http://127.0.0.1:5175/src/components/vehicles/ActionHistoryList.tsx",
+   "method": "GET"
+  },
+  {
+   "url": "http://127.0.0.1:5175/src/types/assistant.ts",
+   "method": "GET"
+  },
+  {
+   "url": "http://127.0.0.1:5175/src/utils/assistantErrors.ts",
+   "method": "GET"
+  },
+  {
+   "url": "http://127.0.0.1:5175/src/utils/assistantReply.ts",
+   "method": "GET"
+  },
+  {
+   "url": "http://127.0.0.1:5175/src/voice/recognition.ts",
+   "method": "GET"
+  },
+  {
+   "url": "http://127.0.0.1:5175/src/voice/synthesis.ts",
+   "method": "GET"
+  },
+  {
+   "url": "http://127.0.0.1:5175/src/voice/useSpeechRecognition.ts",
+   "method": "GET"
+  },
+  {
+   "url": "http://127.0.0.1:5175/src/voice/useSpeechSynthesis.ts",
+   "method": "GET"
+  },
+  {
+   "url": "http://127.0.0.1:5175/src/components/assistant/AssistantStatus.tsx",
+   "method": "GET"
+  },
+  {
+   "url": "http://127.0.0.1:5175/node_modules/.vite/deps/react-dom-CFuoV50Q.js?v=355f781b",
+   "method": "GET"
+  },
+  {
+   "url": "http://127.0.0.1:5175/src/types/reminder.ts",
+   "method": "GET"
+  },
+  {
+   "url": "http://127.0.0.1:5175/src/utils/datetime.ts",
+   "method": "GET"
+  },
+  {
+   "url": "http://127.0.0.1:5175/src/components/reminders/ReminderForm.tsx",
+   "method": "GET"
+  },
+  {
+   "url": "http://127.0.0.1:5175/src/types/profile.ts",
+   "method": "GET"
+  },
+  {
+   "url": "http://127.0.0.1:5175/src/components/vehicles/VehicleControlPanel.tsx",
+   "method": "GET"
+  },
+  {
+   "url": "http://127.0.0.1:5175/src/components/vehicles/VehicleForm.tsx",
+   "method": "GET"
+  },
+  {
+   "url": "http://127.0.0.1:5175/src/utils/format.ts",
+   "method": "GET"
+  },
+  {
+   "url": "http://127.0.0.1:5175/src/utils/actions.ts",
+   "method": "GET"
+  },
+  {
+   "url": "http://127.0.0.1:5175/node_modules/vite/dist/client/env.mjs",
+   "method": "GET"
+  },
+  {
+   "url": "http://127.0.0.1:5175/src/types/action.ts",
+   "method": "GET"
+  },
+  {
+   "url": "http://127.0.0.1:5175/api/reminders?limit=5&offset=0&status=PENDING",
+   "method": "GET"
+  },
+  {
+   "url": "http://127.0.0.1:5175/api/vehicles?limit=100&offset=0",
+   "method": "GET"
+  },
+  {
+   "url": "http://127.0.0.1:5175/api/vehicles/active",
+   "method": "GET"
+  },
+  {
+   "url": "http://127.0.0.1:5175/api/health",
+   "method": "GET"
+  },
+  {
+   "url": "http://127.0.0.1:5175/favicon.svg",
+   "method": "GET"
+  },
+  {
+   "url": "http://127.0.0.1:5175/api/assistant/command",
+   "method": "POST"
+  },
+  {
+   "url": "http://127.0.0.1:5173/",
+   "method": "GET"
+  },
+  {
+   "url": "http://127.0.0.1:5173/@vite/client",
+   "method": "GET"
+  },
+  {
+   "url": "http://127.0.0.1:5173/src/main.tsx",
+   "method": "GET"
+  },
+  {
+   "url": "http://127.0.0.1:5173/@react-refresh",
+   "method": "GET"
+  },
+  {
+   "url": "http://127.0.0.1:5173/node_modules/.vite/deps/react.js?v=1fd7e81b",
+   "method": "GET"
+  },
+  {
+   "url": "http://127.0.0.1:5173/node_modules/.vite/deps/react-dom_client.js?v=041e4157",
+   "method": "GET"
+  },
+  {
+   "url": "http://127.0.0.1:5173/src/index.css",
+   "method": "GET"
+  },
+  {
+   "url": "http://127.0.0.1:5173/src/App.tsx",
+   "method": "GET"
+  },
+  {
+   "url": "http://127.0.0.1:5173/node_modules/.vite/deps/react_jsx-dev-runtime.js?v=1fd7e81b",
+   "method": "GET"
+  },
+  {
+   "url": "http://127.0.0.1:5173/node_modules/.vite/deps/react-DgVJeC5g.js?v=792c0a95",
+   "method": "GET"
+  },
+  {
+   "url": "http://127.0.0.1:5173/node_modules/.vite/deps/react-dom-CFuoV50Q.js?v=792c0a95",
+   "method": "GET"
+  },
+  {
+   "url": "http://127.0.0.1:5173/node_modules/vite/dist/client/env.mjs",
+   "method": "GET"
+  },
+  {
+   "url": "http://127.0.0.1:5173/src/components/assistant/AssistantPage.tsx",
+   "method": "GET"
+  },
+  {
+   "url": "http://127.0.0.1:5173/src/components/Dashboard.tsx",
+   "method": "GET"
+  },
+  {
+   "url": "http://127.0.0.1:5173/src/components/Sidebar.tsx",
+   "method": "GET"
+  },
+  {
+   "url": "http://127.0.0.1:5173/src/components/TopBar.tsx",
+   "method": "GET"
+  },
+  {
+   "url": "http://127.0.0.1:5173/src/components/UpcomingReminders.tsx",
+   "method": "GET"
+  },
+  {
+   "url": "http://127.0.0.1:5173/src/components/reminders/RemindersPage.tsx",
+   "method": "GET"
+  },
+  {
+   "url": "http://127.0.0.1:5173/src/components/vehicles/VehiclesPage.tsx",
+   "method": "GET"
+  },
+  {
+   "url": "http://127.0.0.1:5173/src/hooks/usePolling.ts",
+   "method": "GET"
+  },
+  {
+   "url": "http://127.0.0.1:5173/src/services/api.ts",
+   "method": "GET"
+  },
+  {
+   "url": "http://127.0.0.1:5173/src/components/AssistantCard.tsx",
+   "method": "GET"
+  },
+  {
+   "url": "http://127.0.0.1:5173/src/components/ComfortCard.tsx",
+   "method": "GET"
+  },
+  {
+   "url": "http://127.0.0.1:5173/src/components/ConnectionCard.tsx",
+   "method": "GET"
+  },
+  {
+   "url": "http://127.0.0.1:5173/src/components/MetricTile.tsx",
+   "method": "GET"
+  },
+  {
+   "url": "http://127.0.0.1:5173/src/components/SourceBadge.tsx",
+   "method": "GET"
+  },
+  {
+   "url": "http://127.0.0.1:5173/src/components/SimulatorControls.tsx",
+   "method": "GET"
+  },
+  {
+   "url": "http://127.0.0.1:5173/src/components/SpeedGauge.tsx",
+   "method": "GET"
+  },
+  {
+   "url": "http://127.0.0.1:5173/src/components/vehicles/ActionHistoryList.tsx",
+   "method": "GET"
+  },
+  {
+   "url": "http://127.0.0.1:5173/src/types/reminder.ts",
+   "method": "GET"
+  },
+  {
+   "url": "http://127.0.0.1:5173/src/utils/datetime.ts",
+   "method": "GET"
+  },
+  {
+   "url": "http://127.0.0.1:5173/src/types/assistant.ts",
+   "method": "GET"
+  },
+  {
+   "url": "http://127.0.0.1:5173/src/utils/assistantErrors.ts",
+   "method": "GET"
+  },
+  {
+   "url": "http://127.0.0.1:5173/src/utils/assistantReply.ts",
+   "method": "GET"
+  },
+  {
+   "url": "http://127.0.0.1:5173/src/voice/recognition.ts",
+   "method": "GET"
+  },
+  {
+   "url": "http://127.0.0.1:5173/src/voice/synthesis.ts",
+   "method": "GET"
+  },
+  {
+   "url": "http://127.0.0.1:5173/src/voice/useSpeechRecognition.ts",
+   "method": "GET"
+  },
+  {
+   "url": "http://127.0.0.1:5173/src/voice/useSpeechSynthesis.ts",
+   "method": "GET"
+  },
+  {
+   "url": "http://127.0.0.1:5173/src/components/assistant/AssistantStatus.tsx",
+   "method": "GET"
+  },
+  {
+   "url": "http://127.0.0.1:5173/src/components/reminders/ReminderForm.tsx",
+   "method": "GET"
+  },
+  {
+   "url": "http://127.0.0.1:5173/src/types/profile.ts",
+   "method": "GET"
+  },
+  {
+   "url": "http://127.0.0.1:5173/src/components/vehicles/VehicleControlPanel.tsx",
+   "method": "GET"
+  },
+  {
+   "url": "http://127.0.0.1:5173/src/components/vehicles/VehicleForm.tsx",
+   "method": "GET"
+  },
+  {
+   "url": "http://127.0.0.1:5173/src/utils/format.ts",
+   "method": "GET"
+  },
+  {
+   "url": "http://127.0.0.1:5173/src/utils/actions.ts",
+   "method": "GET"
+  },
+  {
+   "url": "http://127.0.0.1:5173/src/types/action.ts",
+   "method": "GET"
+  },
+  {
+   "url": "http://127.0.0.1:5173/api/reminders?limit=5&offset=0&status=PENDING",
+   "method": "GET"
+  },
+  {
+   "url": "http://127.0.0.1:5173/api/vehicles?limit=100&offset=0",
+   "method": "GET"
+  },
+  {
+   "url": "http://127.0.0.1:5173/api/vehicles/active",
+   "method": "GET"
+  },
+  {
+   "url": "http://127.0.0.1:5173/api/health",
+   "method": "GET"
+  },
+  {
+   "url": "http://127.0.0.1:5173/api/reminders?limit=5&offset=0&status=PENDING",
+   "method": "GET"
+  },
+  {
+   "url": "http://127.0.0.1:5173/api/vehicles?limit=100&offset=0",
+   "method": "GET"
+  },
+  {
+   "url": "http://127.0.0.1:5173/api/vehicles/6af6c5b6-89f4-4bbf-b3e6-027d25fab1dd/status",
+   "method": "GET"
+  },
+  {
+   "url": "http://127.0.0.1:5173/api/vehicles/6af6c5b6-89f4-4bbf-b3e6-027d25fab1dd/actions?limit=5",
+   "method": "GET"
+  },
+  {
+   "url": "http://127.0.0.1:5173/api/assistant/command",
+   "method": "POST"
+  },
+  {
+   "url": "http://127.0.0.1:5173/",
+   "method": "GET"
+  },
+  {
+   "url": "http://127.0.0.1:5173/@vite/client",
+   "method": "GET"
+  },
+  {
+   "url": "http://127.0.0.1:5173/src/main.tsx",
+   "method": "GET"
+  },
+  {
+   "url": "http://127.0.0.1:5173/@react-refresh",
+   "method": "GET"
+  },
+  {
+   "url": "http://127.0.0.1:5173/node_modules/vite/dist/client/env.mjs",
+   "method": "GET"
+  },
+  {
+   "url": "http://127.0.0.1:5173/node_modules/.vite/deps/react.js?v=1fd7e81b",
+   "method": "GET"
+  },
+  {
+   "url": "http://127.0.0.1:5173/node_modules/.vite/deps/react-dom_client.js?v=041e4157",
+   "method": "GET"
+  },
+  {
+   "url": "http://127.0.0.1:5173/src/index.css",
+   "method": "GET"
+  },
+  {
+   "url": "http://127.0.0.1:5173/src/App.tsx",
+   "method": "GET"
+  },
+  {
+   "url": "http://127.0.0.1:5173/node_modules/.vite/deps/react_jsx-dev-runtime.js?v=1fd7e81b",
+   "method": "GET"
+  },
+  {
+   "url": "http://127.0.0.1:5173/node_modules/.vite/deps/react-DgVJeC5g.js?v=792c0a95",
+   "method": "GET"
+  },
+  {
+   "url": "http://127.0.0.1:5173/node_modules/.vite/deps/react-dom-CFuoV50Q.js?v=792c0a95",
+   "method": "GET"
+  },
+  {
+   "url": "http://127.0.0.1:5173/src/components/assistant/AssistantPage.tsx",
+   "method": "GET"
+  },
+  {
+   "url": "http://127.0.0.1:5173/src/components/Dashboard.tsx",
+   "method": "GET"
+  },
+  {
+   "url": "http://127.0.0.1:5173/src/components/Sidebar.tsx",
+   "method": "GET"
+  },
+  {
+   "url": "http://127.0.0.1:5173/src/components/TopBar.tsx",
+   "method": "GET"
+  },
+  {
+   "url": "http://127.0.0.1:5173/src/components/UpcomingReminders.tsx",
+   "method": "GET"
+  },
+  {
+   "url": "http://127.0.0.1:5173/src/components/reminders/RemindersPage.tsx",
+   "method": "GET"
+  },
+  {
+   "url": "http://127.0.0.1:5173/src/components/vehicles/VehiclesPage.tsx",
+   "method": "GET"
+  },
+  {
+   "url": "http://127.0.0.1:5173/src/hooks/usePolling.ts",
+   "method": "GET"
+  },
+  {
+   "url": "http://127.0.0.1:5173/src/services/api.ts",
+   "method": "GET"
+  },
+  {
+   "url": "http://127.0.0.1:5173/src/types/assistant.ts",
+   "method": "GET"
+  },
+  {
+   "url": "http://127.0.0.1:5173/src/utils/assistantErrors.ts",
+   "method": "GET"
+  },
+  {
+   "url": "http://127.0.0.1:5173/src/utils/assistantReply.ts",
+   "method": "GET"
+  },
+  {
+   "url": "http://127.0.0.1:5173/src/voice/recognition.ts",
+   "method": "GET"
+  },
+  {
+   "url": "http://127.0.0.1:5173/src/voice/synthesis.ts",
+   "method": "GET"
+  },
+  {
+   "url": "http://127.0.0.1:5173/src/voice/useSpeechRecognition.ts",
+   "method": "GET"
+  },
+  {
+   "url": "http://127.0.0.1:5173/src/voice/useSpeechSynthesis.ts",
+   "method": "GET"
+  },
+  {
+   "url": "http://127.0.0.1:5173/src/components/assistant/AssistantStatus.tsx",
+   "method": "GET"
+  },
+  {
+   "url": "http://127.0.0.1:5173/src/components/AssistantCard.tsx",
+   "method": "GET"
+  },
+  {
+   "url": "http://127.0.0.1:5173/src/components/ComfortCard.tsx",
+   "method": "GET"
+  },
+  {
+   "url": "http://127.0.0.1:5173/src/components/ConnectionCard.tsx",
+   "method": "GET"
+  },
+  {
+   "url": "http://127.0.0.1:5173/src/components/MetricTile.tsx",
+   "method": "GET"
+  },
+  {
+   "url": "http://127.0.0.1:5173/src/components/SourceBadge.tsx",
+   "method": "GET"
+  },
+  {
+   "url": "http://127.0.0.1:5173/src/components/SimulatorControls.tsx",
+   "method": "GET"
+  },
+  {
+   "url": "http://127.0.0.1:5173/src/components/SpeedGauge.tsx",
+   "method": "GET"
+  },
+  {
+   "url": "http://127.0.0.1:5173/src/components/vehicles/ActionHistoryList.tsx",
+   "method": "GET"
+  },
+  {
+   "url": "http://127.0.0.1:5173/src/types/reminder.ts",
+   "method": "GET"
+  },
+  {
+   "url": "http://127.0.0.1:5173/src/utils/datetime.ts",
+   "method": "GET"
+  },
+  {
+   "url": "http://127.0.0.1:5173/src/components/reminders/ReminderForm.tsx",
+   "method": "GET"
+  },
+  {
+   "url": "http://127.0.0.1:5173/src/types/profile.ts",
+   "method": "GET"
+  },
+  {
+   "url": "http://127.0.0.1:5173/src/components/vehicles/VehicleControlPanel.tsx",
+   "method": "GET"
+  },
+  {
+   "url": "http://127.0.0.1:5173/src/components/vehicles/VehicleForm.tsx",
+   "method": "GET"
+  },
+  {
+   "url": "http://127.0.0.1:5173/src/utils/format.ts",
+   "method": "GET"
+  },
+  {
+   "url": "http://127.0.0.1:5173/src/utils/actions.ts",
+   "method": "GET"
+  },
+  {
+   "url": "http://127.0.0.1:5173/src/types/action.ts",
+   "method": "GET"
+  },
+  {
+   "url": "http://127.0.0.1:5173/api/reminders?limit=5&offset=0&status=PENDING",
+   "method": "GET"
+  },
+  {
+   "url": "http://127.0.0.1:5173/api/vehicles?limit=100&offset=0",
+   "method": "GET"
+  },
+  {
+   "url": "http://127.0.0.1:5173/api/vehicles/active",
+   "method": "GET"
+  },
+  {
+   "url": "http://127.0.0.1:5173/api/health",
+   "method": "GET"
+  },
+  {
+   "url": "http://127.0.0.1:5173/api/reminders?limit=5&offset=0&status=PENDING",
+   "method": "GET"
+  },
+  {
+   "url": "http://127.0.0.1:5173/api/vehicles?limit=100&offset=0",
+   "method": "GET"
+  },
+  {
+   "url": "http://127.0.0.1:5173/api/vehicles/6af6c5b6-89f4-4bbf-b3e6-027d25fab1dd/status",
+   "method": "GET"
+  },
+  {
+   "url": "http://127.0.0.1:5173/api/vehicles/6af6c5b6-89f4-4bbf-b3e6-027d25fab1dd/actions?limit=5",
+   "method": "GET"
+  },
+  {
+   "url": "http://127.0.0.1:5173/api/assistant/command",
+   "method": "POST"
+  },
+  {
+   "url": "http://127.0.0.1:5173/api/vehicles/active",
+   "method": "GET"
+  },
+  {
+   "url": "http://127.0.0.1:5173/api/vehicles/active",
+   "method": "GET"
+  },
+  {
+   "url": "http://127.0.0.1:5173/api/health",
+   "method": "GET"
+  },
+  {
+   "url": "http://127.0.0.1:5173/api/vehicles/active",
+   "method": "GET"
+  },
+  {
+   "url": "http://127.0.0.1:5173/api/vehicles/active",
+   "method": "GET"
+  },
+  {
+   "url": "http://127.0.0.1:5173/api/health",
+   "method": "GET"
+  }
+ ],
+ "console": [],
+ "vehicle": {
+  "active_vehicle_found": true,
+  "comfort_before": {
+   "climate_power": false,
+   "climate_target_c": 24,
+   "media_volume": 10,
+   "media_muted": false
+  },
+  "comfort_after": {
+   "climate_power": false,
+   "climate_target_c": 24,
+   "media_volume": 10,
+   "media_muted": false
+  },
+  "actions_before": 0,
+  "actions_after": 0,
+  "source": "SIMULATOR"
+ },
+ "request_hosts": [
+  "127.0.0.1:5173",
+  "127.0.0.1:5174",
+  "127.0.0.1:5175"
+ ],
+ "finished": "2026-12-15T00:42:41.717Z"
+}
