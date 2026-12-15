@@ -37,6 +37,14 @@ The server resolves a **principal** for every protected request; clients never s
 - Today: *development principal* (`AURA_DEV_PRINCIPAL_ENABLED=true`), a fixed dev user created on first use.
   Allowed **only** with `AURA_ENV=development`; any other environment refuses to start.
 - Without a principal: `401 Not authenticated` + `WWW-Authenticate: Bearer`. JWT will replace the dev principal.
+- Two steps (`app/core/auth.py`): *authenticate* (server config only, no database) and
+  *provision* (create the principal's `users` row; database required ⇒ `503 Database unavailable`).
+  Every data route does both before any work.
+- Exception, `POST /api/assistant/command` only (P2-01, decision A-22): the request is
+  authenticated first (still `401` without a principal, also when the database is down); a
+  **recognised emergency** then gets its fixed reply with **no database access** at all, so it
+  still works while PostgreSQL is down. Every other command provisions first, so it still gets
+  `503 Database unavailable` when the database is down, as before.
 - Simulator and health endpoints are unauthenticated (dev/demo, no personal data).
 
 ## `GET /api/health`

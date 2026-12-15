@@ -395,12 +395,41 @@ class AssistantService:
         )
         return reply
 
+    def handle_emergency(self, command: str) -> AssistantReply | None:
+        """The fixed emergency reply, or None if ``command`` is not a recognised emergency.
+
+        Pure (P2-01): no local-model call, no database, no network, nothing executed. The
+        API answers a recognised emergency with this before touching the database, so it
+        still works while PostgreSQL is down. Same checks as step 0 of :meth:`handle`.
+        """
+        started = time.perf_counter()
+        reply = self._emergency_for(command)
+        if reply is not None:
+            logger.info(
+                "assistant command kind=%s intent=%s emergency=%s ms=%.0f path=emergency",
+                reply.kind.value,
+                reply.intent.value if reply.intent else "-",
+                reply.emergency.value if reply.emergency else "-",
+                (time.perf_counter() - started) * 1000,
+            )
+        return reply
+
+    @classmethod
+    def _emergency_for(cls, command: str) -> AssistantReply | None:
+        if not isinstance(command, str):
+            return None
+        if screen_command(command).verdict is GuardVerdict.INVALID_INPUT:
+            return None
+        match = detect_emergency(command)
+        if match is None:
+            return None
+        return cls._emergency(match, command, detect_language(command))
+
     def _handle(self, command: str) -> AssistantReply:
         lang = detect_language(command) if isinstance(command, str) else "vi"
-        if screen_command(command).verdict is not GuardVerdict.INVALID_INPUT:
-            match = detect_emergency(command)
-            if match is not None:
-                return self._emergency(match, command, lang)
+        emergency = self._emergency_for(command)
+        if emergency is not None:
+            return emergency
         result = interpret_command(command, self._classify)
         guard = result.guard
 
