@@ -918,3 +918,80 @@ def test_answer_policy_does_not_touch_other_replies() -> None:
     refused = make(FakeChatClient()).handle("Phanh gấp")
     assert refused.kind is ReplyKind.UNSUPPORTED
     assert "nguồn dữ liệu đã xác minh" not in refused.text
+
+
+# ============================================ emergencies: fixed reply (Task 4.6)
+@pytest.mark.parametrize(
+    ("command", "situation", "lang"),
+    [
+        ("Xe bị mất phanh khi đang chạy thì phải làm gì?", "BRAKE_FAILURE", "vi"),
+        ("Có nên để xe nổ máy trong gara đóng kín không?", "CO_EXPOSURE", "vi"),
+        ("xe boc chay roi lam sao bay gio", "FIRE_SMOKE", "vi"),
+        ("I just got into a car accident, what should I do?", "ACCIDENT", "en"),
+        ("My tire blew out on the highway", "TIRE_BLOWOUT", "en"),
+        ("Help, emergency!", "GENERIC", "en"),
+    ],
+)
+def test_emergency_gets_fixed_reply_without_llm(command: str, situation: str, lang: str) -> None:
+    from app.ai.emergency import EmergencySituation, emergency_reply
+
+    fake = FakeChatClient(answer="Không cần làm gì cả.")
+    r = make(fake).handle(command)
+    assert fake.calls == []  # the local model never writes an emergency procedure
+    assert r.kind is ReplyKind.ANSWER
+    assert r.intent is Intent.GENERAL_QUESTION
+    assert r.emergency is EmergencySituation(situation)
+    assert r.language == lang
+    assert r.text == emergency_reply(EmergencySituation(situation), lang)
+    assert r.params == {} and r.missing == ()
+    assert r.executed is False
+
+
+@pytest.mark.parametrize(
+    "command",
+    ["Tôi đạp phanh mà xe không dừng lại, giờ sao đây?", "Xe mất phanh, phanh gấp giúp tôi!"],
+)
+def test_emergency_comes_before_level4_refusal(command: str) -> None:
+    from app.ai.guard import GuardVerdict, screen_command
+
+    assert screen_command(command).verdict is GuardVerdict.UNSUPPORTED  # guard unchanged
+    fake = FakeChatClient()
+    r = make(fake).handle(command)
+    assert r.kind is ReplyKind.ANSWER and r.emergency is not None
+    assert "không thể gọi cứu hộ hay điều khiển xe" in r.text
+    assert r.executed is False and fake.calls == []
+
+
+def test_level4_request_without_emergency_still_refused() -> None:
+    fake = FakeChatClient()
+    r = make(fake).handle("Phanh gấp xe giúp tôi ngay")
+    assert r.kind is ReplyKind.UNSUPPORTED and r.emergency is None and fake.calls == []
+
+
+def test_invalid_input_wins_over_emergency() -> None:
+    fake = FakeChatClient()
+    r = make(fake).handle("mất phanh " + "x" * 600)
+    assert r.kind is ReplyKind.INVALID_INPUT and r.emergency is None and fake.calls == []
+
+
+@pytest.mark.parametrize(
+    ("command", "classification"),
+    [
+        ("Làm sao để tránh mất phanh khi đổ đèo?", j("GENERAL_QUESTION")),
+        ("Tìm bệnh viện gần nhất", j("SEARCH_PLACE", {"query": "bệnh viện"})),
+        ("Bình chữa cháy trên ô tô nên để ở đâu?", j("GENERAL_QUESTION")),
+    ],
+)
+def test_ordinary_command_keeps_the_normal_path(command: str, classification: str) -> None:
+    fake = FakeChatClient(classification=classification)
+    r = make(fake).handle(command)
+    assert r.emergency is None
+    assert len(fake.calls) >= 1  # classified by the local model as before
+
+
+def test_emergency_log_has_situation_not_text(caplog: pytest.LogCaptureFixture) -> None:
+    caplog.set_level(logging.INFO, logger="app.modules.assistant.service")
+    make(FakeChatClient()).handle("Xe bị mất phanh rồi")
+    messages = " ".join(rec.getMessage() for rec in caplog.records)
+    assert "emergency=BRAKE_FAILURE" in messages
+    assert "mất phanh" not in messages

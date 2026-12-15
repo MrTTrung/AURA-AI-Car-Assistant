@@ -2,6 +2,12 @@
 
 Flow for every command:
 
+0. Emergencies (Task 4.6): after the input checks, :func:`app.ai.emergency.detect_emergency`
+   runs. A described emergency (brake failure, smoke or fire, carbon monoxide, accident,
+   tyre blowout, a bare call for help) gets a fixed, reviewed reply (``ANSWER`` with
+   ``GENERAL_QUESTION``); the LLM is not called. This comes before the guard's Level 4
+   refusal on purpose: "Tôi đạp phanh mà xe không dừng" needs safety advice, not "I can't
+   control the brakes". The reply executes nothing and says AURA cannot control the car.
 1. The deterministic guard runs first (:func:`app.ai.understanding.interpret_command`).
    ``UNSUPPORTED`` or ``INVALID_INPUT`` gets a fixed reply; the LLM is not called.
 2. The local model (``AURA_LLM_MODEL``, default ``qwen3:4b-instruct``) classifies the
@@ -38,8 +44,9 @@ from types import MappingProxyType
 from typing import Any, Literal, Protocol
 
 from app.ai.answer_policy import remove_unverified_figures
+from app.ai.emergency import EmergencyMatch, EmergencySituation, detect_emergency, emergency_reply
 from app.ai.grounding import ungrounded_params
-from app.ai.guard import ControlCategory, GuardReason, GuardVerdict
+from app.ai.guard import ControlCategory, GuardReason, GuardVerdict, screen_command
 from app.ai.intent import (
     INTENT_OUTPUT_SCHEMA,
     Intent,
@@ -90,6 +97,7 @@ class AssistantReply:
     params: Mapping[str, Any] = field(default_factory=lambda: MappingProxyType({}))
     missing: tuple[str, ...] = ()
     control_category: ControlCategory | None = None
+    emergency: EmergencySituation | None = None  # set for a fixed emergency reply (4.6)
     executed: Literal[False] = False  # this module never executes anything
 
 
@@ -379,15 +387,20 @@ class AssistantService:
         started = time.perf_counter()
         reply = self._handle(command)
         logger.info(
-            "assistant command kind=%s intent=%s ms=%.0f",
+            "assistant command kind=%s intent=%s emergency=%s ms=%.0f",
             reply.kind.value,
             reply.intent.value if reply.intent else "-",
+            reply.emergency.value if reply.emergency else "-",
             (time.perf_counter() - started) * 1000,
         )
         return reply
 
     def _handle(self, command: str) -> AssistantReply:
         lang = detect_language(command) if isinstance(command, str) else "vi"
+        if screen_command(command).verdict is not GuardVerdict.INVALID_INPUT:
+            match = detect_emergency(command)
+            if match is not None:
+                return self._emergency(match, command, lang)
         result = interpret_command(command, self._classify)
         guard = result.guard
 
@@ -409,6 +422,19 @@ class AssistantService:
         # is removed, so a required setting becomes missing and the user is asked.
         intent = without_params(intent, ungrounded_params(intent.params, command))
         return self._reply_for(intent, command, lang)
+
+    @staticmethod
+    def _emergency(match: EmergencyMatch, command: str, lang: Language) -> AssistantReply:
+        # Fixed text only: the local model never writes an emergency procedure (Task 4.6).
+        if match.english and not _VI_LETTERS.search(command.casefold()):
+            lang = "en"  # e.g. "Help, emergency!" has no word detect_language knows
+        return AssistantReply(
+            ReplyKind.ANSWER,
+            emergency_reply(match.situation, lang),
+            lang,
+            intent=Intent.GENERAL_QUESTION,
+            emergency=match.situation,
+        )
 
     @staticmethod
     def _acceptable(intent: IntentResult, command: str) -> bool:

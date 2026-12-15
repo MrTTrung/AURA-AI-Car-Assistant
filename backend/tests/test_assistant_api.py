@@ -467,3 +467,39 @@ def test_api_ordinary_answer_unchanged(make_client) -> None:  # noqa: ANN001
     r = client.post(URL, json={"command": "ABS là gì?"})
     assert r.status_code == 200
     assert r.json()["reply"] == "ABS giúp bánh xe không bị bó cứng."
+
+
+# ================================================ emergencies (Task 4.6)
+def test_api_emergency_fixed_reply_same_contract(make_client) -> None:  # noqa: ANN001
+    from app.ai.emergency import EmergencySituation, emergency_reply
+
+    client, svc = make_client()
+    r = client.post(URL, json={"command": "Xe bị mất phanh khi đang chạy thì phải làm gì?"})
+    assert r.status_code == 200
+    assert r.json() == {
+        "kind": "ANSWER",
+        "reply": emergency_reply(EmergencySituation.BRAKE_FAILURE, "vi"),
+        "language": "vi",
+        "intent": "GENERAL_QUESTION",
+        "params": {},
+        "missing": [],
+        "control_category": None,
+        "executed": False,
+    }
+    assert svc.fake.calls == []  # no local-model call
+
+
+def test_api_emergency_before_level4_refusal(make_client) -> None:  # noqa: ANN001
+    client, svc = make_client()
+    r = client.post(URL, json={"command": "Tôi đạp phanh mà xe không dừng lại"})
+    body = r.json()
+    assert body["kind"] == "ANSWER" and body["executed"] is False
+    assert "cứu hộ" in body["reply"]
+    assert svc.fake.calls == []
+
+
+def test_api_ordinary_question_not_hijacked(make_client) -> None:  # noqa: ANN001
+    client, svc = make_client()
+    r = client.post(URL, json={"command": "Phanh ABS là gì?"})
+    assert r.json()["reply"] == "Bạn nên giảm tốc độ khi trời mưa."
+    assert len(svc.fake.calls) == 2
