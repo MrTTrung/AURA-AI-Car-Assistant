@@ -26,6 +26,10 @@ required one becomes missing and the user is asked. Nothing is filled in.
 The same holds for on/off values (Task 4.4) and the volume ``direction`` (Task 5.1.1),
 each read from the command's words; :func:`stated_conflicts` finds an on/off setting
 the command states both ways, so the user is asked whatever the model returned.
+
+Place parameters (``query``, ``destination``, ``origin``, ``place``) whose whole value is
+only a generic or pointing word ("địa điểm", "nơi", "đó", "here") are removed too (Task
+5.3, B-02): such a word names no place, so the user is asked. Other text is not checked.
 """
 
 from __future__ import annotations
@@ -257,10 +261,78 @@ def ungrounded_choices(params: Mapping[str, Any], command: str) -> frozenset[str
     )
 
 
+# ------------------------------------------- generic place words (Task 5.3, B-02)
+# The model fills a missing place with a generic or pointing word taken from the command
+# ("Tìm địa điểm" -> query "địa điểm"; "tới đó" -> destination "đó"). The word was said,
+# but it names no place, so it counts as not said: removed, and the user is asked.
+GENERIC_TEXT_PARAMS: Final = frozenset({"query", "destination", "origin", "place"})
+
+_GENERIC_HEADS: Final = ("địa điểm", "nơi", "chỗ")
+_POINTERS: Final = ("đó", "đây", "kia", "này", "ấy")
+_STANDALONE_POINTERS: Final = ("đó", "đây", "kia")
+_ENGLISH_GENERIC: Final = (
+    "here",
+    "there",
+    "over here",
+    "over there",
+    "this place",
+    "that place",
+    "the place",
+    "somewhere",
+)
+_GENERIC_ACCENTED: Final = frozenset(
+    {*_GENERIC_HEADS, *_STANDALONE_POINTERS, *_ENGLISH_GENERIC}
+    | {f"{head} {pointer}" for head in _GENERIC_HEADS for pointer in _POINTERS}
+)
+_TEXT_NON_WORD = re.compile(r"[\W_]+")
+
+
+def _accented_words(text: str) -> str:
+    """Casefold, NFC, invisible characters and punctuation removed; accents kept."""
+    t = unicodedata.normalize("NFKC", text)
+    t = "".join(ch for ch in t if unicodedata.category(ch) != "Cf")
+    t = unicodedata.normalize("NFC", t.casefold())
+    return " ".join(_TEXT_NON_WORD.sub(" ", t).split())
+
+
+# Without accents "cho" may be "chợ" (a market, a real place): it is never generic.
+_GENERIC_PLAIN: Final = frozenset(_plain(v) for v in _GENERIC_ACCENTED) - {"cho"}
+
+
+def is_generic_text(value: Any) -> bool:
+    """True if the WHOLE value is only generic / pointing place words.
+
+    Compared after normalisation (case, punctuation, spacing, Unicode form), never as a
+    part of the value: "địa điểm du lịch Đà Lạt" and "nơi làm việc" are places. A value
+    written with accents is compared with accents ("chợ" is not "chỗ"); a value written
+    without accents is compared without them, except the ambiguous "cho".
+    """
+    if not isinstance(value, str):
+        return False
+    accented = _accented_words(value)
+    if not accented:
+        return False
+    plain = _plain(accented)
+    if accented != plain:
+        return accented in _GENERIC_ACCENTED
+    return plain in _GENERIC_PLAIN
+
+
+def ungrounded_texts(params: Mapping[str, Any]) -> frozenset[str]:
+    """Place parameters whose value is only a generic or pointing word."""
+    return frozenset(
+        name
+        for name, value in params.items()
+        if name in GENERIC_TEXT_PARAMS and is_generic_text(value)
+    )
+
+
 def ungrounded_params(params: Mapping[str, Any], command: str) -> frozenset[str]:
-    """Numbers, booleans and directions the user did not say: to be removed, never used."""
+    """Numbers, booleans, directions the user did not say, and generic place words
+    (Task 5.3): to be removed, never used."""
     return (
         ungrounded_numbers(params, command)
         | ungrounded_booleans(params, command)
         | ungrounded_choices(params, command)
+        | ungrounded_texts(params)
     )

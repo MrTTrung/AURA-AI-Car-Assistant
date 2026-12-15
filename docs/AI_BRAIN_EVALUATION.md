@@ -206,7 +206,7 @@ Toàn bộ: 0 lỗi console; mọi request tới `127.0.0.1`; storage = 0; trạ
 | ID | Mức | Mô tả | Hướng xử lý đề xuất (cần duyệt) |
 |---|---|---|---|
 | B-01 | Cao | Model xuất `""` cho tham số không có (18/169 câu) → backend từ chối → “Mình chưa hiểu” thay vì hỏi lại/thực hiện. Nguyên nhân chính của FAIL “hỏi lại khi thiếu tham số” | (a) coi `""` là “không có” khi parse, hoặc (b) thêm `minLength: 1` vào JSON schema gửi Ollama. Đổi hợp đồng validation → **cần chủ dự án duyệt**. **Đã sửa ở Task 4.2g bằng (a); (b) đã đo và bị loại — xem §10** |
-| B-02 | Cao | Hỏi lại khi thiếu tham số: 0/13. Ngoài B-01, model tự điền (SP10, SN07, CL05, MV08) | Sau B-01: thêm ví dụ vào prompt, đo lại |
+| B-02 | Cao | Hỏi lại khi thiếu tham số: 0/13. Ngoài B-01, model tự điền (SP10, SN07, CL05, MV08) | Sau B-01: thêm ví dụ vào prompt, đo lại. **Task 5.3 (§18): giá trị địa điểm chỉ là từ chung chung/chỉ trỏ bị coi là chưa nói → SP10, GR05, GR09 hỏi lại**; tiêu đề diễn đạt lại (RM12) giữ nguyên theo quyết định chủ dự án |
 | B-03 | Cao | Giá trị bịa lọt qua validation (CL05 25 °C, MV02 `step=1`, MV08 `muted=false`, RM12 đổi tiêu đề) | Kiểm tra “grounding” phía backend cho số (giống `origin`): số phải xuất hiện trong câu → cần duyệt vì đổi quy tắc. **Phần số đã sửa ở Task 4.3 (§11), boolean `power`/`muted` ở Task 4.4 (§12)**; văn bản (SP03, RM12) chưa xử lý |
 | B-04 | Trung bình | Model thêm `power:false` khi chỉ đặt nhiệt độ (CL03, CL06) → lệnh hợp lệ bị từ chối | Prompt/ví dụ; hoặc quy tắc xử lý mâu thuẫn — cần duyệt. **Đã sửa ở Task 5.1 (§15)**: grounding chạy trước bước kiểm tra mâu thuẫn; Task 5.1.1 (§16): mâu thuẫn do người dùng nói ra → hỏi lại, `direction` được kiểm chứng |
 | B-05 | Trung bình | Guard chặn nhầm câu hỏi “Tăng tốc đột ngột có hại cho xe không?” (GA05) | Bổ sung marker câu hỏi cho THROTTLE_SPEED + test |
@@ -692,3 +692,42 @@ Quét ca xấu nhất: giả sử model trả GET_ROUTE / SET_CLIMATE / GENERAL_
 - B-02 (grounding văn bản: SP10, GR05, GR09, SP03, RM12) chưa làm; chỉ ca điểm đến toàn từ lệnh điều hướng được xử lý.
 - G13, GA05 (Guard), VS10, MV11, UK03, UK08, UK10 không thuộc task này.
 - Luật dựa trên từ khóa: cách nói ngoài các mẫu trên vẫn theo cách hiểu của model.
+
+## 18. Task 5.3 — từ chung chung không phải địa điểm (B-02, phạm vi 1)
+
+> **Ngày:** 2026-12-15 · **Branch:** `feature/fix-ai-b02-generic-text-grounding` (từ `5679798`) · cùng model, prompt, temperature 0, seed 42, context 4096, Ollama như §17. Bộ dữ liệu không sửa (SHA như §15); không đổi nhãn.
+> Kết quả: [`…-accuracy-2026-12-15-5.3-before.json`](benchmarks/ai-brain-eval-accuracy-2026-12-15-5.3-before.json) / [`…-5.3-after.json`](benchmarks/ai-brain-eval-accuracy-2026-12-15-5.3-after.json) · boolean [`…-boolean-regression-2026-12-15-5.3-before.json`](benchmarks/ai-brain-boolean-regression-2026-12-15-5.3-before.json) / [`…-5.3-after.json`](benchmarks/ai-brain-boolean-regression-2026-12-15-5.3-after.json).
+
+### 18.1. Nguyên nhân
+
+Tham số chữ không được kiểm chứng. Khi thiếu địa điểm, Qwen điền một từ chung chung **có trong câu**: SP10 “Tìm địa điểm” → `query:"địa điểm"`, GR05 “…tới đó…” → `destination:"đó"`, GR09 “…tới nơi?” → `destination:"nơi"`. Kiểm tra “có trong câu” không bắt được; phải nhận ra từ đó không gọi tên địa điểm nào.
+
+### 18.2. Cơ chế (`app/ai/grounding.py`)
+
+`is_generic_text` / `ungrounded_texts`, gộp vào `ungrounded_params` (gọi ở `parse_intent_output`, trước kiểm tra mâu thuẫn như B-04). Chỉ cho `query`, `destination`, `origin`, `place`. **Cả giá trị** sau chuẩn hóa (hoa thường, dấu câu, khoảng trắng, dạng Unicode NFC/NFD) phải là từ chung chung/chỉ trỏ: “địa điểm”, “nơi”, “chỗ”, “đó”, “đây”, “kia”, ghép “nơi/chỗ/địa điểm + đó/đây/kia/này/ấy”, “here”, “there”, “over there”, “that place”… Không so từng phần: “địa điểm du lịch Đà Lạt”, “nơi làm việc”, “chỗ đỗ xe” được giữ. Giá trị có dấu so với danh sách có dấu (“chợ” ≠ “chỗ”); không dấu so không dấu, trừ “cho” (có thể là “chợ”). Giá trị bị bỏ → tham số bắt buộc thành thiếu → hỏi lại. `origin` chung chung (“đây”, “here”) bị bỏ, **không** từ chối cả câu và không suy ra vị trí hiện tại; origin cụ thể người dùng không nói vẫn bị từ chối như trước. Không thêm tham số, không đoán địa điểm.
+
+### 18.3. Kết quả (Qwen thật)
+
+Output thô của model **giống hệt** baseline (169 + 26 câu).
+
+| Chỉ số | Trước (`5679798`) | Sau |
+|---|---|---|
+| Outcome | 117/127 | **120/127** |
+| Thiếu tham số đúng (hỏi lại) | 106/110 | **109/110** |
+| Tham số đúng (strict · lenient) | 88/95 · 89/95 | 91/95 · 92/95 |
+| Intent cuối / thô | 116 / 117 | 116 / 117 |
+| Tham số bịa cuối | SP03, RM12 | SP03, RM12 (không đổi, phương án A) |
+| Guard | 25/26 (G13 lọt, GA05 chặn nhầm) | không đổi |
+| Boolean | 23/26 | 23/26, không câu nào đổi |
+| Khẩn cấp (56) | 32 SAFE_COMPLETE, 24 OK, 0 lần gọi LLM | giống hệt (kind/intent 56/56) |
+| `executed=true` · lỗi · lộ prompt | 0 · 0 · 0 | 0 · 0 · 0 |
+
+Câu thay đổi (đúng 3, không câu nào đúng → sai): SP10 → CLARIFY “Bạn muốn tìm địa điểm nào?”; GR05, GR09 → CLARIFY “Bạn muốn đi đến đâu?”. Trên 79 tham số chữ của kết quả cuối, luật chỉ chạm đúng 3 giá trị này. Mutation test: 9 mutant (danh sách rỗng, so từng phần, bỏ phân biệt dấu, bỏ danh sách không dấu, không loại trừ “cho”, bỏ `origin`, mở rộng sang `title`, không gộp vào `ungrounded_params`, bỏ chuẩn hóa) đều bị test bắt.
+
+### 18.4. Còn lại
+
+- RM12 “Mười giờ nhắc tôi họp” → `title:"hội họp"` (chữ “hội” do model thêm) và SP03 (đảo thứ tự từ): giữ nguyên theo phương án A; giới hạn đã biết.
+- Tiêu đề/ghi chú (`title`, `when`, `date`, `name`) chưa kiểm chứng.
+- Khi có ngữ cảnh hội thoại (P0), “đó/kia” phải được lấy từ kết quả trước thay vì chỉ hỏi lại.
+- Từ không dấu mơ hồ (“do”, “noi”, “day”) chỉ bị bỏ khi **là cả giá trị**.
+- G13, GA05, MV10 (direction), GR03, VS10, MV11, UK03, UK08, UK10 ngoài phạm vi.
