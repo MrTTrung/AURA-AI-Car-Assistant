@@ -8,8 +8,9 @@ Flow for every command:
    command into the approved JSON contract, with the 4096-token context.
 3. The backend validates that output (:mod:`app.ai.intent`) and works out the missing
    parameters itself. ``origin`` must have been said by the user (never guessed), and
-   every number (temperature, volume, step) must be written in the command (Task 4.3);
-   a number the user did not say is removed, so the user is asked instead.
+   every number (temperature, volume, step, Task 4.3) and every on/off value (power,
+   muted, Task 4.4) must be stated in the command; a value the user did not say is
+   removed, so the user is asked instead.
 4. Replies:
    * ``GENERAL_QUESTION``: a second local-model call writes a short answer.
    * missing required parameters: a fixed question asking for them (``CLARIFY``).
@@ -35,7 +36,7 @@ from enum import StrEnum
 from types import MappingProxyType
 from typing import Any, Literal, Protocol
 
-from app.ai.grounding import ungrounded_numbers
+from app.ai.grounding import ungrounded_params
 from app.ai.guard import ControlCategory, GuardReason, GuardVerdict
 from app.ai.intent import (
     INTENT_OUTPUT_SCHEMA,
@@ -401,9 +402,9 @@ class AssistantService:
         intent = result.intent
         if intent is None or not self._acceptable(intent, command):
             return AssistantReply(ReplyKind.NOT_UNDERSTOOD, _TEXT["not_understood"][lang], lang)
-        # Principle: never use a number the user did not say (B-03). It is removed, so a
-        # required setting becomes missing and the user is asked.
-        intent = without_params(intent, ungrounded_numbers(intent.params, command))
+        # Principle: never use a number or an on/off value the user did not say (B-03). It
+        # is removed, so a required setting becomes missing and the user is asked.
+        intent = without_params(intent, ungrounded_params(intent.params, command))
         return self._reply_for(intent, command, lang)
 
     @staticmethod

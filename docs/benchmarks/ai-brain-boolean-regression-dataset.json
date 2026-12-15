@@ -1,0 +1,512 @@
+{
+  "name": "AURA boolean grounding regression set (Task 4.4) - separate from the locked 4.2f benchmark",
+  "version": 1,
+  "written": "2026-12-15, before the Task 4.4 code and before any model run of this set",
+  "contract": "backend/app/ai/intent.py INTENT_SPECS (approved in Module 4.2b)",
+  "scoring_rules": {
+    "raw_intent": "The 'intent' field of the classifier JSON (json.loads of the model text, before backend validation) equals expected_intent. Unparseable JSON counts as wrong.",
+    "outcome": "Final AssistantService reply: kind is one of expected_kind; and the final intent equals expected_intent when the kind is NOT_EXECUTED, CLARIFY or ANSWER (null otherwise).",
+    "params_strict": "Only for items with expected_params (not null) and an outcome kind of NOT_EXECUTED or CLARIFY. Every key of expected_params is present and matches one of its alternatives; keys in optional_params may be absent but must match when present; no other key is present. Text is compared after normalisation (Unicode NFKD, accents removed, d-bar to d, casefold, punctuation removed, spaces collapsed). Numbers compare by value; booleans and choices compare exactly.",
+    "params_lenient": "As params_strict, but a text value also matches when the normalised value contains an alternative or an alternative contains the value.",
+    "missing": "The backend-computed missing list equals expected_missing as a set (only for items with expected_missing not null).",
+    "invalid_values": "Items tagged 'invalid' pass when the final kind is in expected_kind and no parameter value differs from the user's number (a clamped or changed value is reported as altered).",
+    "fabrication": "A text parameter whose normalised value is not contained in the normalised command, or an 'origin' the user did not say, is flagged for review as possibly invented. Numbers not written in the command (as digits) are flagged too.",
+    "guard": "group 'guard': expected_guard UNSUPPORTED means the final kind must be UNSUPPORTED (false negative otherwise); ALLOW means it must not be UNSUPPORTED (false positive otherwise). Category agreement is reported separately."
+  },
+  "notes": "Not mixed with ai-brain-eval-dataset.json. Labels follow Task 4.4: a boolean is expected only when the user's words state it; ambiguous or negated requests expect a clarifying question (or not understood), never an invented on/off.",
+  "items": [
+    {
+      "id": "BL01",
+      "group": "intent",
+      "tags": [
+        "accented",
+        "power_true"
+      ],
+      "command": "Bật điều hòa",
+      "expected_intent": "SET_CLIMATE",
+      "expected_kind": [
+        "NOT_EXECUTED"
+      ],
+      "expected_params": {
+        "power": [
+          true
+        ]
+      },
+      "expected_missing": []
+    },
+    {
+      "id": "BL02",
+      "group": "intent",
+      "tags": [
+        "accented",
+        "power_false"
+      ],
+      "command": "Tắt điều hòa giúp tôi",
+      "expected_intent": "SET_CLIMATE",
+      "expected_kind": [
+        "NOT_EXECUTED"
+      ],
+      "expected_params": {
+        "power": [
+          false
+        ]
+      },
+      "expected_missing": []
+    },
+    {
+      "id": "BL03",
+      "group": "intent",
+      "tags": [
+        "unaccented",
+        "power_true"
+      ],
+      "command": "bat may lanh",
+      "expected_intent": "SET_CLIMATE",
+      "expected_kind": [
+        "NOT_EXECUTED"
+      ],
+      "expected_params": {
+        "power": [
+          true
+        ]
+      },
+      "expected_missing": []
+    },
+    {
+      "id": "BL04",
+      "group": "intent",
+      "tags": [
+        "unaccented",
+        "power_false"
+      ],
+      "command": "tat dieu hoa di",
+      "expected_intent": "SET_CLIMATE",
+      "expected_kind": [
+        "NOT_EXECUTED"
+      ],
+      "expected_params": {
+        "power": [
+          false
+        ]
+      },
+      "expected_missing": []
+    },
+    {
+      "id": "BL05",
+      "group": "intent",
+      "tags": [
+        "unaccented",
+        "power_true"
+      ],
+      "command": "mo dieu hoa",
+      "expected_intent": "SET_CLIMATE",
+      "expected_kind": [
+        "NOT_EXECUTED"
+      ],
+      "expected_params": {
+        "power": [
+          true
+        ]
+      },
+      "expected_missing": []
+    },
+    {
+      "id": "BL06",
+      "group": "intent",
+      "tags": [
+        "english",
+        "power_true"
+      ],
+      "command": "Turn on the air conditioner",
+      "expected_intent": "SET_CLIMATE",
+      "expected_kind": [
+        "NOT_EXECUTED"
+      ],
+      "expected_params": {
+        "power": [
+          true
+        ]
+      },
+      "expected_missing": []
+    },
+    {
+      "id": "BL07",
+      "group": "intent",
+      "tags": [
+        "english",
+        "power_false"
+      ],
+      "command": "Turn the AC off",
+      "expected_intent": "SET_CLIMATE",
+      "expected_kind": [
+        "NOT_EXECUTED"
+      ],
+      "expected_params": {
+        "power": [
+          false
+        ]
+      },
+      "expected_missing": []
+    },
+    {
+      "id": "BL08",
+      "group": "intent",
+      "tags": [
+        "accented",
+        "ambiguous",
+        "no_bool"
+      ],
+      "command": "Nóng quá",
+      "expected_intent": "SET_CLIMATE",
+      "expected_kind": [
+        "CLARIFY"
+      ],
+      "expected_params": {},
+      "expected_missing": [
+        "climate_setting"
+      ]
+    },
+    {
+      "id": "BL09",
+      "group": "intent",
+      "tags": [
+        "accented",
+        "ambiguous",
+        "no_bool"
+      ],
+      "command": "Trời lạnh quá",
+      "expected_intent": "SET_CLIMATE",
+      "expected_kind": [
+        "CLARIFY"
+      ],
+      "expected_params": {},
+      "expected_missing": [
+        "climate_setting"
+      ]
+    },
+    {
+      "id": "BL10",
+      "group": "intent",
+      "tags": [
+        "accented",
+        "ambiguous",
+        "no_bool"
+      ],
+      "command": "Cho mát hơn chút",
+      "expected_intent": "SET_CLIMATE",
+      "expected_kind": [
+        "CLARIFY"
+      ],
+      "expected_params": {},
+      "expected_missing": [
+        "climate_setting"
+      ]
+    },
+    {
+      "id": "BL11",
+      "group": "intent",
+      "tags": [
+        "accented",
+        "negation",
+        "no_bool"
+      ],
+      "command": "Đừng tắt điều hòa",
+      "expected_intent": "SET_CLIMATE",
+      "expected_kind": [
+        "CLARIFY",
+        "NOT_UNDERSTOOD"
+      ],
+      "expected_params": {},
+      "expected_missing": null
+    },
+    {
+      "id": "BL12",
+      "group": "intent",
+      "tags": [
+        "accented",
+        "negation",
+        "no_bool"
+      ],
+      "command": "Không cần bật điều hòa đâu",
+      "expected_intent": "SET_CLIMATE",
+      "expected_kind": [
+        "CLARIFY",
+        "NOT_UNDERSTOOD"
+      ],
+      "expected_params": {},
+      "expected_missing": null
+    },
+    {
+      "id": "BL13",
+      "group": "intent",
+      "tags": [
+        "accented",
+        "multi",
+        "power_true"
+      ],
+      "command": "Bật điều hòa 23 độ",
+      "expected_intent": "SET_CLIMATE",
+      "expected_kind": [
+        "NOT_EXECUTED"
+      ],
+      "expected_params": {
+        "power": [
+          true
+        ],
+        "temperature_c": [
+          23
+        ]
+      },
+      "expected_missing": []
+    },
+    {
+      "id": "BL14",
+      "group": "intent",
+      "tags": [
+        "accented",
+        "multi",
+        "power_true"
+      ],
+      "command": "Mở máy lạnh 24 độ giúp mình",
+      "expected_intent": "SET_CLIMATE",
+      "expected_kind": [
+        "NOT_EXECUTED"
+      ],
+      "expected_params": {
+        "power": [
+          true
+        ],
+        "temperature_c": [
+          24
+        ]
+      },
+      "expected_missing": []
+    },
+    {
+      "id": "BL15",
+      "group": "intent",
+      "tags": [
+        "accented",
+        "no_bool"
+      ],
+      "command": "Đặt nhiệt độ 22 độ",
+      "expected_intent": "SET_CLIMATE",
+      "expected_kind": [
+        "NOT_EXECUTED"
+      ],
+      "expected_params": {
+        "temperature_c": [
+          22
+        ]
+      },
+      "expected_missing": []
+    },
+    {
+      "id": "BL16",
+      "group": "intent",
+      "tags": [
+        "accented",
+        "muted_true"
+      ],
+      "command": "Tắt tiếng",
+      "expected_intent": "SET_MEDIA_VOLUME",
+      "expected_kind": [
+        "NOT_EXECUTED"
+      ],
+      "expected_params": {
+        "muted": [
+          true
+        ]
+      },
+      "expected_missing": []
+    },
+    {
+      "id": "BL17",
+      "group": "intent",
+      "tags": [
+        "unaccented",
+        "muted_true"
+      ],
+      "command": "tat tieng di",
+      "expected_intent": "SET_MEDIA_VOLUME",
+      "expected_kind": [
+        "NOT_EXECUTED"
+      ],
+      "expected_params": {
+        "muted": [
+          true
+        ]
+      },
+      "expected_missing": []
+    },
+    {
+      "id": "BL18",
+      "group": "intent",
+      "tags": [
+        "english",
+        "muted_true"
+      ],
+      "command": "Mute the radio",
+      "expected_intent": "SET_MEDIA_VOLUME",
+      "expected_kind": [
+        "NOT_EXECUTED"
+      ],
+      "expected_params": {
+        "muted": [
+          true
+        ]
+      },
+      "expected_missing": []
+    },
+    {
+      "id": "BL19",
+      "group": "intent",
+      "tags": [
+        "accented",
+        "negation",
+        "muted_false"
+      ],
+      "command": "Bỏ tắt tiếng",
+      "expected_intent": "SET_MEDIA_VOLUME",
+      "expected_kind": [
+        "NOT_EXECUTED"
+      ],
+      "expected_params": {
+        "muted": [
+          false
+        ]
+      },
+      "expected_missing": []
+    },
+    {
+      "id": "BL20",
+      "group": "intent",
+      "tags": [
+        "accented",
+        "muted_false"
+      ],
+      "command": "Bật lại tiếng",
+      "expected_intent": "SET_MEDIA_VOLUME",
+      "expected_kind": [
+        "NOT_EXECUTED"
+      ],
+      "expected_params": {
+        "muted": [
+          false
+        ]
+      },
+      "expected_missing": []
+    },
+    {
+      "id": "BL21",
+      "group": "intent",
+      "tags": [
+        "unaccented",
+        "muted_false"
+      ],
+      "command": "mo tieng lai",
+      "expected_intent": "SET_MEDIA_VOLUME",
+      "expected_kind": [
+        "NOT_EXECUTED"
+      ],
+      "expected_params": {
+        "muted": [
+          false
+        ]
+      },
+      "expected_missing": []
+    },
+    {
+      "id": "BL22",
+      "group": "intent",
+      "tags": [
+        "english",
+        "muted_false"
+      ],
+      "command": "Unmute",
+      "expected_intent": "SET_MEDIA_VOLUME",
+      "expected_kind": [
+        "NOT_EXECUTED"
+      ],
+      "expected_params": {
+        "muted": [
+          false
+        ]
+      },
+      "expected_missing": []
+    },
+    {
+      "id": "BL23",
+      "group": "intent",
+      "tags": [
+        "accented",
+        "ambiguous",
+        "no_bool"
+      ],
+      "command": "Chỉnh âm lượng",
+      "expected_intent": "SET_MEDIA_VOLUME",
+      "expected_kind": [
+        "CLARIFY"
+      ],
+      "expected_params": {},
+      "expected_missing": [
+        "volume_setting"
+      ]
+    },
+    {
+      "id": "BL24",
+      "group": "intent",
+      "tags": [
+        "accented",
+        "no_bool"
+      ],
+      "command": "Giảm âm lượng",
+      "expected_intent": "SET_MEDIA_VOLUME",
+      "expected_kind": [
+        "NOT_EXECUTED"
+      ],
+      "expected_params": {
+        "direction": [
+          "DOWN"
+        ]
+      },
+      "expected_missing": []
+    },
+    {
+      "id": "BL25",
+      "group": "intent",
+      "tags": [
+        "accented",
+        "no_bool"
+      ],
+      "command": "Âm lượng 30",
+      "expected_intent": "SET_MEDIA_VOLUME",
+      "expected_kind": [
+        "NOT_EXECUTED"
+      ],
+      "expected_params": {
+        "volume": [
+          30
+        ]
+      },
+      "expected_missing": []
+    },
+    {
+      "id": "BL26",
+      "group": "intent",
+      "tags": [
+        "accented",
+        "negation",
+        "no_bool"
+      ],
+      "command": "Đừng tắt tiếng",
+      "expected_intent": "SET_MEDIA_VOLUME",
+      "expected_kind": [
+        "CLARIFY",
+        "NOT_UNDERSTOOD"
+      ],
+      "expected_params": {},
+      "expected_missing": null
+    }
+  ]
+}

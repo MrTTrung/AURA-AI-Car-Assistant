@@ -106,3 +106,92 @@ def ungrounded_numbers(params: Mapping[str, Any], command: str) -> frozenset[str
         if kind is None or not any(number == value and kind in kinds for number, kinds in written):
             bad.add(name)
     return frozenset(bad)
+
+
+# ---------------------------------------------------------------- booleans (Task 4.4)
+# Boolean parameters of app.ai.intent.INTENT_SPECS. A boolean is kept only when the
+# command states it: an on/off verb about the right device, not negated. "Nóng quá"
+# states no power, "Chỉnh âm lượng" states no mute. Negation is checked on the two words
+# before the verb: "đừng/không/chưa/don't/not" cancel it (nothing is stated); "bỏ/hủy"
+# before "tắt tiếng" means unmute. A command stating both values is ambiguous: neither.
+BOOLEAN_PARAMS: Final = frozenset({"power", "muted"})
+
+_WORD = re.compile(r"[^\W_]+")
+_ON_VERBS: Final = frozenset({"bat", "mo"})
+_OFF_VERBS: Final = frozenset({"tat"})
+_CANCEL: Final = frozenset({"dung", "khong", "chua", "dont", "don", "not", "never"})
+_UNDO: Final = frozenset({"bo", "huy"})
+_SOUND: Final = ("tieng", "am thanh", "loa", "sound", "audio")
+_VOLUME_ONLY = re.compile(r"\b(?:am luong|tieng|loa|nhac|volume|sound|audio|radio)\b")
+
+
+def _starts_with_any(words: list[str], start: int, phrases: tuple[str, ...]) -> bool:
+    following = " ".join(words[start : start + 3])
+    return any(following == p or following.startswith(p + " ") for p in phrases)
+
+
+def _negation(words: list[str], i: int) -> str | None:
+    before = set(words[max(0, i - 2) : i])
+    if before & _CANCEL:
+        return "cancel"
+    if before & _UNDO:
+        return "undo"
+    return None
+
+
+def _sound_follows(words: list[str], i: int) -> bool:
+    """A sound word right after the verb, optionally after "lại" ("bật lại tiếng")."""
+    j = i + 2 if i + 1 < len(words) and words[i + 1] == "lai" else i + 1
+    return _starts_with_any(words, j, _SOUND)
+
+
+def _english_switch(words: list[str], i: int) -> bool | None:
+    """ "turn/switch ... on|off" within the next four words."""
+    for word in words[i + 1 : i + 5]:
+        if word in ("on", "off"):
+            return word == "on"
+    return None
+
+
+def boolean_evidence(command: str) -> dict[str, set[bool]]:
+    """The values of ``power`` and ``muted`` that ``command`` states."""
+    found: dict[str, set[bool]] = {"power": set(), "muted": set()}
+    for clause in _CLAUSE_SPLIT.split(_plain(command)):
+        words = _WORD.findall(clause or "")
+        climate_clause = bool(_TEMPERATURE_WORDS.search(clause or ""))
+        sound_clause = bool(_VOLUME_ONLY.search(clause or ""))
+        for i, word in enumerate(words):
+            negation = _negation(words, i)
+            if word in ("mute", "unmute"):
+                if negation != "cancel":
+                    found["muted"].add((word == "mute") != (negation == "undo"))
+                continue
+            if word in ("turn", "switch") and not sound_clause:
+                value = _english_switch(words, i)
+                if value is not None and negation is None:
+                    found["power"].add(value)
+                continue
+            if word not in _ON_VERBS | _OFF_VERBS or negation == "cancel":
+                continue
+            on = word in _ON_VERBS
+            if _sound_follows(words, i):
+                # "tắt tiếng" -> muted; "bật/mở (lại) tiếng", "bỏ tắt tiếng" -> unmuted.
+                found["muted"].add(not on if negation != "undo" else on)
+            elif negation is None and (climate_clause or not sound_clause):
+                found["power"].add(on)
+    return found
+
+
+def ungrounded_booleans(params: Mapping[str, Any], command: str) -> frozenset[str]:
+    """Names of boolean parameters whose value ``command`` does not clearly state."""
+    evidence = boolean_evidence(command)
+    return frozenset(
+        name
+        for name, value in params.items()
+        if isinstance(value, bool) and evidence.get(name, set()) != {value}
+    )
+
+
+def ungrounded_params(params: Mapping[str, Any], command: str) -> frozenset[str]:
+    """Numbers and booleans the user did not say (B-03): to be removed, never used."""
+    return ungrounded_numbers(params, command) | ungrounded_booleans(params, command)

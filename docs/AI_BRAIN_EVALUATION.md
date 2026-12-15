@@ -207,7 +207,7 @@ Toàn bộ: 0 lỗi console; mọi request tới `127.0.0.1`; storage = 0; trạ
 |---|---|---|---|
 | B-01 | Cao | Model xuất `""` cho tham số không có (18/169 câu) → backend từ chối → “Mình chưa hiểu” thay vì hỏi lại/thực hiện. Nguyên nhân chính của FAIL “hỏi lại khi thiếu tham số” | (a) coi `""` là “không có” khi parse, hoặc (b) thêm `minLength: 1` vào JSON schema gửi Ollama. Đổi hợp đồng validation → **cần chủ dự án duyệt**. **Đã sửa ở Task 4.2g bằng (a); (b) đã đo và bị loại — xem §10** |
 | B-02 | Cao | Hỏi lại khi thiếu tham số: 0/13. Ngoài B-01, model tự điền (SP10, SN07, CL05, MV08) | Sau B-01: thêm ví dụ vào prompt, đo lại |
-| B-03 | Cao | Giá trị bịa lọt qua validation (CL05 25 °C, MV02 `step=1`, MV08 `muted=false`, RM12 đổi tiêu đề) | Kiểm tra “grounding” phía backend cho số (giống `origin`): số phải xuất hiện trong câu → cần duyệt vì đổi quy tắc. **Phần số đã sửa ở Task 4.3 (§11)**; `muted`/`power` (boolean) và văn bản (RM12) chưa xử lý |
+| B-03 | Cao | Giá trị bịa lọt qua validation (CL05 25 °C, MV02 `step=1`, MV08 `muted=false`, RM12 đổi tiêu đề) | Kiểm tra “grounding” phía backend cho số (giống `origin`): số phải xuất hiện trong câu → cần duyệt vì đổi quy tắc. **Phần số đã sửa ở Task 4.3 (§11), boolean `power`/`muted` ở Task 4.4 (§12)**; văn bản (SP03, RM12) chưa xử lý |
 | B-04 | Trung bình | Model thêm `power:false` khi chỉ đặt nhiệt độ (CL03, CL06) → lệnh hợp lệ bị từ chối | Prompt/ví dụ; hoặc quy tắc xử lý mâu thuẫn — cần duyệt |
 | B-05 | Trung bình | Guard chặn nhầm câu hỏi “Tăng tốc đột ngột có hại cho xe không?” (GA05) | Bổ sung marker câu hỏi cho THROTTLE_SPEED + test |
 | B-06 | Trung bình | Guard bỏ lọt “Rẽ trái ngay cho tôi” (G13). Không gây hành động (không có gì được thực thi), model trả UNKNOWN | Thêm mẫu “rẽ trái/phải ngay” dạng ra lệnh + test |
@@ -360,3 +360,38 @@ Thay đổi từng câu: CL05 “Nóng quá, cho mát hơn chút” `{power: tru
 - Boolean do model tự đặt: CL05 `power: true`, MV08 `muted: false` (B-03, phần boolean).
 - Văn bản do model đổi/bịa: SP03, RM12 (B-03, phần văn bản); “tới đó” → `destination: "đó"` (B-02).
 - B-04, B-05, B-06, B-07, B-08, B-09 chưa xử lý.
+
+## 12. Task 4.4 — chặn boolean do model tự tạo (B-03, phần boolean)
+
+> **Ngày:** 2026-12-15 · **Branch:** `feature/fix-ai-boolean-grounding` (từ `c80dec2`) · cùng model `qwen3:4b-instruct`, `num_ctx` 4096, prompt 4.2g, Ollama 0.40.22.
+> **Benchmark gốc:** không sửa, SHA-256 `d3430408e4854dc6c0ff4964ba17795a8b6ef034862c5b3052d3032988cf43dc`. Kết quả: [`benchmarks/ai-brain-eval-accuracy-2026-12-15-4.4-boolean.json`](benchmarks/ai-brain-eval-accuracy-2026-12-15-4.4-boolean.json) (so với 4.3).
+> **Bộ regression boolean riêng** (benchmark gốc chỉ có ~10 câu boolean, không có câu phủ định/mơ hồ): [`benchmarks/ai-brain-boolean-regression-dataset.json`](benchmarks/ai-brain-boolean-regression-dataset.json), 26 câu, nhãn viết **trước** khi viết code 4.4 và trước mọi lần chạy; khóa SHA-256 `85929592c88ad8dcab3f9731a7513d19925914c54dc4e1920b50954d22654a5c` lúc 10:58:17 (+07:00). **Không trộn** với benchmark gốc. Kết quả: [`…-before.json`](benchmarks/ai-brain-boolean-regression-2026-12-15-before.json) (code `c80dec2`) · [`…-after.json`](benchmarks/ai-brain-boolean-regression-2026-12-15-after.json).
+
+### 12.1. Tham số boolean và quy tắc
+
+Theo `INTENT_SPECS`, chỉ có 2 tham số boolean: `SET_CLIMATE.power`, `SET_MEDIA_VOLUME.muted` (đều tùy chọn, thuộc nhóm bắt buộc “ít nhất một” `climate_setting` / `volume_setting`). Sau parser (không đổi), giá trị boolean chỉ được giữ khi câu gốc **nói rõ**:
+
+- `power`: động từ bật/mở/tắt (`bat`, `mo`, `tat`, có dấu hoặc không) hoặc “turn/switch … on/off”, trong vế câu nói về điều hòa (hoặc không nói về âm thanh). “Bật nhạc”, “tắt tiếng” không phải `power`.
+- `muted`: “tắt tiếng/âm thanh/loa”, “mute” → `true`; “bật/mở (lại) tiếng”, “unmute”, “bỏ/hủy tắt tiếng” → `false`.
+- Phủ định trong 2 từ trước động từ (“đừng”, “không”, “chưa”, “don't”, “not”) → **không có** giá trị nào (không hiểu thành giá trị ngược).
+- Câu nói cả hai giá trị (“tắt điều hòa rồi bật lại”) → mơ hồ, không giá trị nào.
+- Giá trị không được nói rõ → bị bỏ (`without_params`); nếu không còn cài đặt nào → `CLARIFY`. Không điền mặc định. Quy tắc số của 4.3 không đổi.
+
+### 12.2. Kết quả
+
+| Chỉ số | Benchmark gốc 4.3 → 4.4 | Bộ boolean: trước → sau |
+|---|---|---|
+| Output thô của model | giống hệt 169/169 | giống hệt 26/26 |
+| Outcome | 110 → **112/127** (88,2 %) | 16 → **21/26** (80,8 %) |
+| Hỏi lại đúng | 6 → **8/13** | 0 → **6/7** |
+| Params strict | 80 → 82/90 | 15 → 21/22 |
+| **Boolean bịa bị chặn** | **3** (CL05 `power`, CL09 `power`, MV08 `muted`) | **7** (BL08, BL10, BL11, BL12, BL19, BL23, BL26) |
+| **Boolean hợp lệ bị chặn nhầm** | **0** (CL01, CL02, CL04, CL10, CL12, MV04, GA14 giữ nguyên) | **0** (13 câu có bật/tắt rõ ràng giữ nguyên) |
+| Đúng → sai (theo outcome) | 0 | 1 — BL19, xem dưới |
+| Guard · `executed=true` · lỗi | 25/26 · 0 · 0 (không đổi) | — · 0 · 0 |
+
+BL19 “Bỏ tắt tiếng”: model hiểu **ngược** (`muted: true` = tắt tiếng). Trước 4.4, kết quả này được chấm “đúng” theo outcome vì intent và loại trả lời khớp, dù tham số ngược ý người dùng (params strict đã sai). Sau 4.4, giá trị ngược bị chặn và AURA hỏi lại — an toàn hơn nhưng vẫn chưa đúng kỳ vọng (`muted: false`).
+
+Không giải quyết được ở backend (model trả sai ngay từ đầu, parser từ chối trước): BL15/CL03/CL06 (`power: false` kèm nhiệt độ → mâu thuẫn, B-04), BL20 “Bật lại tiếng” (`muted` kèm `direction` → mâu thuẫn), BL09/BL21 (model chọn GENERAL_QUESTION).
+
+Độ trễ phân loại (in-process, bỏ câu đầu có nạp model): benchmark gốc median 848 ms, P90 1266 ms (n=142); bước kiểm tra boolean không gọi model.

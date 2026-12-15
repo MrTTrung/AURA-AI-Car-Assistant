@@ -4,8 +4,18 @@ from typing import Any
 
 import pytest
 
-from app.ai.grounding import NUMERIC_PARAM_KIND, numbers_in_command, ungrounded_numbers
+from app.ai.grounding import (
+    BOOLEAN_PARAMS,
+    NUMERIC_PARAM_KIND,
+    boolean_evidence,
+    numbers_in_command,
+    ungrounded_booleans,
+    ungrounded_numbers,
+    ungrounded_params,
+)
 from app.ai.intent import (
+    INTENT_SPECS,
+    BoolParam,
     Intent,
     IntentStatus,
     numeric_params,
@@ -127,3 +137,108 @@ def test_without_params_leaves_invalid_and_untouched_results_alone() -> None:
     valid = parse_intent_output('{"intent": "SET_MEDIA_VOLUME", "params": {"volume": 30}}')
     assert without_params(valid, frozenset()) is valid
     assert without_params(valid, frozenset({"temperature_c"})) is valid
+
+
+# ================================================== booleans (Task 4.4, B-03 part 2)
+def test_boolean_parameters_are_exactly_power_and_muted() -> None:
+    every = {
+        name
+        for spec in INTENT_SPECS.values()
+        for name, param in spec.params.items()
+        if isinstance(param, BoolParam)
+    }
+    assert every == set(BOOLEAN_PARAMS) == {"power", "muted"}
+
+
+@pytest.mark.parametrize(
+    ("command", "power", "muted"),
+    [
+        # Stated on/off: accented, unaccented, English.
+        ("Bật điều hòa", {True}, set()),
+        ("Tắt điều hòa giúp tôi", {False}, set()),
+        ("bat may lanh", {True}, set()),
+        ("tat dieu hoa di", {False}, set()),
+        ("Mở máy lạnh 24 độ giúp mình", {True}, set()),
+        ("Turn on the air conditioner", {True}, set()),
+        ("Turn the AC off", {False}, set()),
+        ("Tắt tiếng", set(), {True}),
+        ("tat tieng di", set(), {True}),
+        ("Tắt âm thanh", set(), {True}),
+        ("Mute the radio", set(), {True}),
+        ("Bật lại tiếng", set(), {False}),
+        ("mo tieng lai", set(), {False}),
+        ("Unmute", set(), {False}),
+        ("Bỏ tắt tiếng", set(), {False}),  # "undo mute" = unmute
+        ("bo tat tieng", set(), {False}),
+        # Several settings in one command.
+        ("Bật điều hòa và tắt tiếng", {True}, {True}),
+        ("Tắt tiếng, bật điều hòa 22 độ", {True}, {True}),
+        # Nothing stated: ambiguous wishes, settings without on/off.
+        ("Nóng quá", set(), set()),
+        ("Trời lạnh quá", set(), set()),
+        ("Cho mát hơn chút", set(), set()),
+        ("Chỉnh âm lượng", set(), set()),
+        ("Set the AC to 23 degrees", set(), set()),
+        ("Đặt nhiệt độ 22 độ", set(), set()),
+        ("Turn up the volume", set(), set()),
+        ("Bật nhạc", set(), set()),  # music, not the climate and not mute
+        # Negated: nothing is stated, never the opposite.
+        ("Đừng tắt điều hòa", set(), set()),
+        ("Không cần bật điều hòa đâu", set(), set()),
+        ("khong bat dieu hoa", set(), set()),
+        ("Đừng tắt tiếng", set(), set()),
+        ("Don't mute", set(), set()),
+        ("Don't turn on the AC", set(), set()),
+        # Contradictory: both values, so neither can be used.
+        ("Tắt điều hòa rồi bật lại", {True, False}, set()),
+    ],
+)
+def test_boolean_evidence(command: str, power: set[bool], muted: set[bool]) -> None:
+    assert boolean_evidence(command) == {"power": power, "muted": muted}
+
+
+@pytest.mark.parametrize(
+    ("params", "command"),
+    [
+        ({"power": True}, "Bật điều hòa"),
+        ({"power": False}, "tat dieu hoa di"),
+        ({"power": True, "temperature_c": 23.0}, "Bật điều hòa 23 độ"),
+        ({"muted": True}, "Tắt tiếng"),
+        ({"muted": False}, "Bỏ tắt tiếng"),
+        ({"direction": "UP"}, "Tăng âm lượng"),  # no boolean: nothing to check
+    ],
+)
+def test_stated_boolean_is_grounded(params: dict[str, Any], command: str) -> None:
+    assert ungrounded_booleans(params, command) == frozenset()
+    assert ungrounded_params(params, command) == frozenset()
+
+
+@pytest.mark.parametrize(
+    ("params", "command", "bad"),
+    [
+        ({"power": True}, "Nóng quá", {"power"}),  # invented
+        ({"power": True, "temperature_c": 25.0}, "Nóng quá", {"power", "temperature_c"}),
+        ({"muted": False}, "Chỉnh âm lượng", {"muted"}),  # invented
+        ({"power": True}, "Đừng tắt điều hòa", {"power"}),  # negation is not the opposite
+        ({"power": False}, "Không cần bật điều hòa đâu", {"power"}),
+        ({"muted": False}, "Đừng tắt tiếng", {"muted"}),
+        ({"muted": True}, "Bỏ tắt tiếng", {"muted"}),  # model read it backwards
+        ({"power": False}, "Bật điều hòa", {"power"}),  # opposite of what was said
+        ({"power": True}, "Tắt điều hòa rồi bật lại", {"power"}),  # contradictory
+        ({"power": True}, "Tắt tiếng", {"power"}),  # the verb is about the sound
+        ({"muted": True}, "Tắt điều hòa", {"muted"}),  # the verb is about the climate
+        ({"power": True, "temperature_c": 23.0}, "Set the AC to 23 degrees", {"power"}),
+    ],
+)
+def test_unstated_boolean_is_ungrounded(
+    params: dict[str, Any], command: str, bad: set[str]
+) -> None:
+    assert ungrounded_params(params, command) == bad
+
+
+def test_boolean_rule_does_not_change_number_grounding() -> None:
+    # Task 4.3 results are unchanged for numbers.
+    assert ungrounded_params({"temperature_c": 22.0}, "Đặt nhiệt độ 22 độ") == frozenset()
+    assert ungrounded_params({"temperature_c": 30.0}, "Đặt nhiệt độ 40 độ") == {"temperature_c"}
+    assert ungrounded_params({"volume": 22}, "Nhiệt độ 22 độ, âm lượng 50") == {"volume"}
+    assert ungrounded_params({"direction": "DOWN", "step": 1}, "giam am luong") == {"step"}

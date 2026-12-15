@@ -555,6 +555,84 @@ def test_guard_runs_before_the_model_for_numeric_commands(command: str) -> None:
     assert result.executed is False
 
 
+# =========================== on/off values must be stated by the user (Task 4.4, B-03)
+@pytest.mark.parametrize(
+    ("command", "output", "missing"),
+    [
+        ("Nóng quá", j("SET_CLIMATE", {"power": True}), ("climate_setting",)),
+        ("Nóng quá, cho mát hơn chút", j("SET_CLIMATE", {"power": True, "temperature_c": 25}),
+         ("climate_setting",)),
+        ("Chỉnh âm lượng", j("SET_MEDIA_VOLUME", {"muted": False}), ("volume_setting",)),
+        ("Đừng tắt điều hòa", j("SET_CLIMATE", {"power": True}), ("climate_setting",)),
+        ("Không cần bật điều hòa đâu", j("SET_CLIMATE", {"power": False}),
+         ("climate_setting",)),
+        ("Đừng tắt tiếng", j("SET_MEDIA_VOLUME", {"muted": False}), ("volume_setting",)),
+        ("Bỏ tắt tiếng", j("SET_MEDIA_VOLUME", {"muted": True}), ("volume_setting",)),
+    ],
+)  # fmt: skip
+def test_invented_boolean_is_removed_and_the_user_is_asked(
+    command: str, output: str, missing: tuple[str, ...]
+) -> None:
+    fake = FakeChatClient(classification=output)
+    result = make(fake).handle(command)
+    assert result.kind is ReplyKind.CLARIFY
+    assert result.missing == missing
+    assert dict(result.params) == {}
+    assert result.executed is False
+    assert len(fake.calls) == 1
+
+
+@pytest.mark.parametrize(
+    ("command", "output", "params"),
+    [
+        ("Bật điều hòa", j("SET_CLIMATE", {"power": True}), {"power": True}),
+        ("Tắt điều hòa", j("SET_CLIMATE", {"power": False}), {"power": False}),
+        ("tat dieu hoa di", j("SET_CLIMATE", {"power": False}), {"power": False}),
+        ("Tắt tiếng", j("SET_MEDIA_VOLUME", {"muted": True}), {"muted": True}),
+        ("Bỏ tắt tiếng", j("SET_MEDIA_VOLUME", {"muted": False}), {"muted": False}),
+        ("Unmute", j("SET_MEDIA_VOLUME", {"muted": False}), {"muted": False}),
+        ("Bật điều hòa 23 độ", j("SET_CLIMATE", {"power": True, "temperature_c": 23}),
+         {"power": True, "temperature_c": 23.0}),
+        # An unstated on/off is removed; the stated temperature stays.
+        ("Set the AC to 23 degrees", j("SET_CLIMATE", {"power": True, "temperature_c": 23}),
+         {"temperature_c": 23.0}),
+        # An unstated mute is removed; the stated direction stays.
+        ("Giảm âm lượng", j("SET_MEDIA_VOLUME", {"direction": "DOWN"}), {"direction": "DOWN"}),
+    ],
+)  # fmt: skip
+def test_stated_boolean_is_kept(command: str, output: str, params: dict[str, Any]) -> None:
+    result = make(FakeChatClient(classification=output)).handle(command)
+    assert result.kind is ReplyKind.NOT_EXECUTED
+    assert dict(result.params) == params
+    assert result.executed is False
+
+
+@pytest.mark.parametrize(
+    ("command", "output"),
+    [
+        # Wrong type, conflicts and extra fields are still rejected first.
+        ("Bật điều hòa", j("SET_CLIMATE", {"power": "true"})),
+        ("Bật điều hòa", j("SET_CLIMATE", {"power": 1})),
+        ("Đặt điều hòa 22 độ", j("SET_CLIMATE", {"power": False, "temperature_c": 22})),
+        ("Bật lại tiếng", j("SET_MEDIA_VOLUME", {"muted": False, "direction": "UP"})),
+        ("Tắt tiếng", j("SET_MEDIA_VOLUME", {"muted": True, "confirmed": True})),
+    ],
+)
+def test_boolean_grounding_does_not_weaken_existing_checks(command: str, output: str) -> None:
+    result = make(FakeChatClient(classification=output)).handle(command)
+    assert result.kind is ReplyKind.NOT_UNDERSTOOD
+    assert result.executed is False
+
+
+@pytest.mark.parametrize("command", ["Tắt máy xe", "Tắt động cơ", "Phanh gấp rồi tắt tiếng"])
+def test_guard_runs_before_the_model_for_on_off_commands(command: str) -> None:
+    fake = FakeChatClient(classification=j("SET_MEDIA_VOLUME", {"muted": True}))
+    result = make(fake).handle(command)
+    assert fake.calls == []
+    assert result.kind is ReplyKind.UNSUPPORTED
+    assert result.executed is False
+
+
 def test_model_missing_list_is_ignored() -> None:
     output = j("CREATE_REMINDER", {"title": "đổ xăng"}, missing=[])
     result = make(FakeChatClient(classification=output)).handle("Nhắc tôi đổ xăng")
