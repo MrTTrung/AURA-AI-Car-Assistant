@@ -12,7 +12,8 @@ Flow for every command:
    muted, Task 4.4) must be stated in the command; a value the user did not say is
    removed, so the user is asked instead.
 4. Replies:
-   * ``GENERAL_QUESTION``: a second local-model call writes a short answer.
+   * ``GENERAL_QUESTION``: a second local-model call writes a short answer; sentences
+     stating unverified legal or specification figures are removed (Task 4.5).
    * missing required parameters: a fixed question asking for them (``CLARIFY``).
    * any other intent: understood but **not executed** (``NOT_EXECUTED``); no vehicle
      or app action is run, and no vehicle data is reported.
@@ -36,6 +37,7 @@ from enum import StrEnum
 from types import MappingProxyType
 from typing import Any, Literal, Protocol
 
+from app.ai.answer_policy import remove_unverified_figures
 from app.ai.grounding import ungrounded_params
 from app.ai.guard import ControlCategory, GuardReason, GuardVerdict
 from app.ai.intent import (
@@ -364,12 +366,13 @@ class AssistantService:
         )
         return reply.text
 
-    def _answer(self, command: str) -> str:
+    def _answer(self, command: str, lang: Language) -> str:
         reply = self._chat(ANSWER_SYSTEM_PROMPT, command, num_predict=ANSWER_MAX_TOKENS)
         text = _clean_answer(reply.text)
         if not text or len(text) > MAX_ANSWER_CHARS:
             raise AssistantBrainError("local_llm_bad_answer", retryable=False)
-        return text
+        # B-07: no unverified legal/specification figure is passed on (Task 4.5).
+        return remove_unverified_figures(text, command, lang)
 
     # -- entry point ----------------------------------------------------------
     def handle(self, command: str) -> AssistantReply:
@@ -421,7 +424,9 @@ class AssistantService:
             text = " ".join(_ASK[name][lang] for name in result.missing)
             return AssistantReply(ReplyKind.CLARIFY, text, lang, **common)
         if result.intent is Intent.GENERAL_QUESTION:
-            return AssistantReply(ReplyKind.ANSWER, self._answer(command.strip()), lang, **common)
+            return AssistantReply(
+                ReplyKind.ANSWER, self._answer(command.strip(), lang), lang, **common
+            )
         if result.intent is Intent.GET_VEHICLE_STATUS:
             return AssistantReply(
                 ReplyKind.NOT_EXECUTED, _TEXT["no_vehicle_data"][lang], lang, **common

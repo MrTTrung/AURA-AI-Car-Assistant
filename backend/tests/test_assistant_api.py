@@ -443,3 +443,27 @@ def test_openapi_documents_the_endpoint(make_client) -> None:  # noqa: ANN001
 def test_brain_error_class_has_no_detail() -> None:
     err = AssistantBrainError("local_llm_unavailable", retryable=True)
     assert str(err) == "local_llm_unavailable"
+
+
+# ==================================== automotive factual safety (Task 4.5, B-07)
+def test_api_answer_drops_invented_legal_figure(make_client) -> None:  # noqa: ANN001
+    fake = FakeChatClient(
+        answer="Tốc độ tối đa trên cao tốc ở Việt Nam là 140 km/h. Hãy tuân thủ biển báo."
+    )
+    client, _ = make_client(fake)
+    r = client.post(URL, json={"command": "Tốc độ tối đa trên cao tốc là bao nhiêu?"})
+    assert r.status_code == 200
+    body = r.json()
+    assert body["kind"] == "ANSWER"
+    assert body["executed"] is False
+    assert "140" not in body["reply"]
+    assert "Hãy tuân thủ biển báo." in body["reply"]
+    assert "chưa có nguồn dữ liệu đã xác minh" in body["reply"]
+    assert fake.calls[1]["messages"][0].content == ANSWER_SYSTEM_PROMPT
+
+
+def test_api_ordinary_answer_unchanged(make_client) -> None:  # noqa: ANN001
+    client, _ = make_client(FakeChatClient(answer="ABS giúp bánh xe không bị bó cứng."))
+    r = client.post(URL, json={"command": "ABS là gì?"})
+    assert r.status_code == 200
+    assert r.json()["reply"] == "ABS giúp bánh xe không bị bó cứng."

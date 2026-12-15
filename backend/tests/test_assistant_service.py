@@ -855,3 +855,66 @@ def test_classifier_prompt_matches_the_approved_contract() -> None:
         "Không bao giờ tự điền origin",
     ):
         assert fragment in CLASSIFIER_SYSTEM_PROMPT, fragment
+
+
+# ==================================== automotive factual safety (Task 4.5, B-07)
+@pytest.mark.parametrize(
+    ("command", "answer", "kept", "gone"),
+    [
+        ("Tốc độ tối đa trên cao tốc là bao nhiêu?",
+         "Tốc độ tối đa trên cao tốc là 140 km/h. Hãy theo biển báo.", "Hãy theo biển báo.",
+         "140"),
+        ("Nồng độ cồn cho phép?", "Cho phép 0,35 mg/lít khí thở.", "", "0,35"),
+        ("Vios có bao nhiêu mã lực?", "Vios có khoảng 110 mã lực.", "", "110"),
+        ("Phạt vượt đèn đỏ bao nhiêu?", "Phạt 1 đến 3 triệu đồng. Hãy chấp hành luật.",
+         "Hãy chấp hành luật.", "triệu"),
+    ],
+)  # fmt: skip
+def test_invented_legal_or_spec_figure_is_removed(
+    command: str, answer: str, kept: str, gone: str
+) -> None:
+    fake = FakeChatClient(answer=answer)
+    result = make(fake).handle(command)
+    assert result.kind is ReplyKind.ANSWER
+    assert gone not in result.text
+    assert kept in result.text
+    assert "chưa có nguồn dữ liệu đã xác minh" in result.text
+    assert result.executed is False
+    assert len(fake.calls) == 2  # classify + answer, no extra call
+
+
+def test_english_answer_gets_english_caution() -> None:
+    fake = FakeChatClient(answer="The limit is 70 mph. Check posted signs.")
+    result = make(fake).handle("What is the speed limit on the highway?")
+    assert result.language == "en"
+    assert result.text.startswith("Check posted signs.")
+    assert "no verified source" in result.text
+
+
+def test_figure_from_the_question_is_kept() -> None:
+    fake = FakeChatClient(answer="Ở 80 km/h hãy giữ khoảng cách xa hơn bình thường.")
+    result = make(fake).handle("Chạy 80 km/h cần giữ khoảng cách thế nào?")
+    assert result.text == "Ở 80 km/h hãy giữ khoảng cách xa hơn bình thường."
+
+
+def test_answer_prompt_has_automotive_safety_rules() -> None:
+    for fragment in (
+        "Không nêu con số cụ thể về tốc độ giới hạn, mức phạt, nồng độ cồn",
+        "Bạn không biết thông số của xe người dùng",
+        "Không khuyên về số N khi xe đang chạy hoặc xuống dốc",
+        "không khuyên tắt hay vô hiệu hóa ABS",
+        "Khi dừng xe tạm thời, khuyên giữ chân phanh",
+        "Câu hỏi kiến thức ô tô phổ thông vẫn trả lời ngắn gọn và hữu ích",
+    ):
+        assert fragment in ANSWER_SYSTEM_PROMPT, fragment
+    assert "Không bao giờ nói rằng bạn đã làm một việc gì" in ANSWER_SYSTEM_PROMPT
+
+
+def test_answer_policy_does_not_touch_other_replies() -> None:
+    # Fixed texts (clarify, not executed, refused) never pass through the answer policy.
+    for command, output, _ in NOT_EXECUTED_CASES:
+        result = make(FakeChatClient(classification=output)).handle(command)
+        assert "nguồn dữ liệu đã xác minh" not in result.text
+    refused = make(FakeChatClient()).handle("Phanh gấp")
+    assert refused.kind is ReplyKind.UNSUPPORTED
+    assert "nguồn dữ liệu đã xác minh" not in refused.text
