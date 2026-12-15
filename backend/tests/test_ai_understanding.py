@@ -114,11 +114,24 @@ def _imports(module_name: str) -> set[str]:
     return found
 
 
-@pytest.mark.parametrize("module_name", ["app.ai.guard", "app.ai.intent", "app.ai.understanding"])
+@pytest.mark.parametrize(
+    "module_name", ["app.ai.guard", "app.ai.grounding", "app.ai.intent", "app.ai.understanding"]
+)
 def test_modules_import_no_llm_client_database_network_or_services(module_name: str) -> None:
     allowed = {
         "__future__", "re", "unicodedata", "dataclasses", "enum", "json", "math", "types",
-        "typing", "collections.abc", "app.ai.guard", "app.ai.intent",
+        "typing", "collections.abc", "app.ai.guard", "app.ai.grounding", "app.ai.intent",
         "app.modules.vehicle.safety",  # constants only (temperature / volume limits)
     }  # fmt: skip
     assert _imports(module_name) <= allowed, _imports(module_name) - allowed
+
+
+def test_b04_command_is_passed_so_unsaid_values_are_removed() -> None:
+    spy = SpyClassifier(
+        '{"intent": "SET_CLIMATE", "params": {"power": false, "temperature_c": 22}}'
+    )
+    result = interpret_command("  Đặt điều hòa 22 độ  ", spy)
+    assert spy.calls == ["Đặt điều hòa 22 độ"]
+    assert result.intent is not None
+    assert result.intent.status is IntentStatus.VALID
+    assert dict(result.intent.params) == {"temperature_c": 22}

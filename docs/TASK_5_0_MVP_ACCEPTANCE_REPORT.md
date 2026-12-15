@@ -195,7 +195,7 @@ Các số trên **không cộng gộp**:
 
 | ID | Bug | Severity | Module | Reproduction | Proposed fix |
 |---|---|---|---|---|---|
-| P1-01 | Câu đặt nhiệt độ hoặc âm lượng hợp lệ bị trả “Mình chưa hiểu”, vì Qwen thêm tham số mâu thuẫn người dùng không nói (`power:false` + `temperature_c`; `volume` + `direction`), và parser từ chối mâu thuẫn **trước** bước grounding. Đã biết là **B-04**, chờ duyệt từ 4.2f | P1 | AI / intent parser | “Đặt điều hòa 22 độ”, “Điều hòa 24 độ”, “Chỉnh âm lượng lên 30”; benchmark CL03, CL06, MV05, MV11 | Cần quyết định: bỏ giá trị boolean/số **không do người dùng nói** trước khi kiểm tra mâu thuẫn (dùng lại grounding 4.3/4.4), giữ nguyên quy tắc mâu thuẫn cho giá trị người dùng nói thật. Đo lại trên benchmark khóa |
+| P1-01 | Câu đặt nhiệt độ hoặc âm lượng hợp lệ bị trả “Mình chưa hiểu”, vì Qwen thêm tham số mâu thuẫn người dùng không nói (`power:false` + `temperature_c`; `volume` + `direction`), và parser từ chối mâu thuẫn **trước** bước grounding. Đã biết là **B-04**, chờ duyệt từ 4.2f | P1 | AI / intent parser | “Đặt điều hòa 22 độ”, “Điều hòa 24 độ”, “Chỉnh âm lượng lên 30”; benchmark CL03, CL06, MV05, MV11 | Cần quyết định: bỏ giá trị boolean/số **không do người dùng nói** trước khi kiểm tra mâu thuẫn (dùng lại grounding 4.3/4.4), giữ nguyên quy tắc mâu thuẫn cho giá trị người dùng nói thật. Đo lại trên benchmark khóa. **Cập nhật: đã sửa ở Task 5.1, branch `feature/fix-ai-b04-grounding-order`, chưa merge; xem `AI_BRAIN_EVALUATION.md` §15** |
 | P2-01 | Khi DB mất kết nối, `/api/assistant/command` trả 503 cho mọi câu, **kể cả câu khẩn cấp**, vì xác thực principal cần DB | P2 | Auth / Assistant | Backend với DB không truy cập được; “Xe bị mất phanh rồi” → 503 | Quyết định thiết kế: cho phép đường khẩn cấp cố định (không dữ liệu cá nhân) không phụ thuộc DB, hoặc chấp nhận và ghi vào giới hạn |
 | P3-01 | Thẻ “TRỢ LÝ AURA” trên Dashboard ghi “Chưa tích hợp giọng nói… AI Brain sẽ được bổ sung” trong khi đã tích hợp | P3 | Frontend Dashboard | Mở Dashboard | Sửa nội dung thẻ, có thể kèm nút mở Trợ lý |
 | P3-02 | README lạc hậu: bảng trạng thái ghi Voice và AI Brain “Chưa làm”; không có hướng dẫn Ollama/giọng | P3 | Docs | README §Trạng thái | Cập nhật README, trỏ tới WINDOWS_MVP_SETUP.md |
@@ -253,7 +253,7 @@ Script trình duyệt và script AI của audit chạy trong thư mục tạm c�
 | 8 | Local TTS hoặc trạng thái thiếu voice | Đạt ở mức API; **chưa nghe thật** |
 | 9 | Dashboard và quản lý xe mô phỏng | Một phần (chưa chạy thao tác ghi) |
 | 10 | Reminders và history đúng hợp đồng | **Chưa xác minh runtime** (chỉ có test tự động) |
-| 11 | Không có P0/P1 mở | **Không đạt**: P1-01 |
+| 11 | Không có P0/P1 mở | **Không đạt**: P1-01 (tại thời điểm audit; đã sửa ở Task 5.1, chưa merge) |
 | 12 | Tài liệu khởi chạy Windows | Đạt (README + WINDOWS_MVP_SETUP.md) |
 | 13 | Kết quả E2E thực tế | Một phần |
 | 14 | Không vi phạm nguyên tắc an toàn | Đạt |

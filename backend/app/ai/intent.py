@@ -15,6 +15,19 @@ schema used in the Module 4.1 evaluation). Nothing in that output is trusted:
   out by itself which required parameters are missing.
 * Every failure gives ``intent = UNKNOWN`` with status ``INVALID``: the safe result.
 
+Order of checks (Task 5.1, bug B-04). JSON, envelope, duplicate keys, unknown parameters,
+types and ranges are always checked first, and any failure rejects the whole output.
+Then, when the user's ``command`` is given, numbers and on/off values the user did not
+say are removed (:mod:`app.ai.grounding`) **before** parameters are checked for conflicts:
+an invented ``power: false`` next to the temperature the user asked for no longer makes
+the command "not understood". When the model's output contradicted itself, a setting that
+cannot be checked against the command (a choice such as ``direction``) is removed too, so
+a confused output never leaves an unchecked value behind. A conflict between values the
+user did say ("Tắt điều hòa 22 độ") is real: every setting of that intent is removed,
+nothing is chosen for the user, and the result asks the user (``NEEDS_CLARIFICATION``).
+Without the command the parser cannot tell an invented value from a said one, so any
+conflict is still rejected.
+
 A validated result is a **classification only**. It carries no permission and executes
 nothing; acting on it is for later modules, through the backend services, confirmation
 rules and ``SafetyPolicy``.
@@ -31,6 +44,7 @@ from enum import StrEnum
 from types import MappingProxyType
 from typing import Any, Final
 
+from app.ai.grounding import ungrounded_params
 from app.modules.vehicle.safety import (
     TEMP_MAX_C,
     TEMP_MIN_C,
@@ -290,7 +304,27 @@ def _check_missing_field(value: Any) -> None:
             raise _RejectedError(IntentError.INVALID_MISSING)
 
 
-def _validate(payload: Any) -> IntentResult:
+# Parameters that together make one setting; all are removed on a real conflict.
+_SETTING_PARAMS: Final[Mapping[Intent, frozenset[str]]] = MappingProxyType(
+    {
+        Intent.SET_CLIMATE: frozenset({"power", "temperature_c"}),
+        Intent.SET_MEDIA_VOLUME: frozenset({"volume", "direction", "step", "muted"}),
+    }
+)
+
+
+def _has_conflict(intent: Intent, params: Mapping[str, Any]) -> bool:
+    spec = INTENT_SPECS[intent]
+    if len(params.keys() & spec.exclusive) > 1:
+        return True
+    if intent is Intent.SET_MEDIA_VOLUME and "step" in params and "direction" not in params:
+        return True
+    return (
+        intent is Intent.SET_CLIMATE and params.get("power") is False and "temperature_c" in params
+    )
+
+
+def _validate(payload: Any, command: str | None) -> IntentResult:
     if not isinstance(payload, dict):
         raise _RejectedError(IntentError.NOT_AN_OBJECT)
     if not payload.keys() >= _REQUIRED_FIELDS:
@@ -318,24 +352,43 @@ def _validate(payload: Any) -> IntentResult:
         if not _is_blank(value, spec.params[name])
     }
 
-    if len(params.keys() & spec.exclusive) > 1:
-        raise _RejectedError(IntentError.CONFLICTING_PARAMETERS)
-    if intent is Intent.SET_MEDIA_VOLUME and "step" in params and "direction" not in params:
-        raise _RejectedError(IntentError.CONFLICTING_PARAMETERS)
-    if intent is Intent.SET_CLIMATE and params.get("power") is False and "temperature_c" in params:
-        raise _RejectedError(IntentError.CONFLICTING_PARAMETERS)
+    if command is None:
+        # No command: an invented value cannot be told apart, so any conflict is rejected.
+        if _has_conflict(intent, params):
+            raise _RejectedError(IntentError.CONFLICTING_PARAMETERS)
+        return _result(intent, params)
 
+    # B-04: values the user did not say are removed first (B-03), then conflicts are checked.
+    contradictory = _has_conflict(intent, params)
+    unsaid = ungrounded_params(params, command)
+    params = {name: value for name, value in params.items() if name not in unsaid}
+    if contradictory:
+        # A self-contradicting output is trusted only where the command proves it: a
+        # setting that grounding cannot check (a choice such as ``direction``) is removed.
+        setting = _SETTING_PARAMS[intent]
+        params = {
+            name: value
+            for name, value in params.items()
+            if name not in setting or isinstance(value, (bool, int, float))
+        }
+    if _has_conflict(intent, params):
+        # A real conflict between values the user said: ask, never choose one of them.
+        setting = _SETTING_PARAMS[intent]
+        kept = {name: value for name, value in params.items() if name not in setting}
+        return _result(intent, kept, IntentError.CONFLICTING_PARAMETERS)
     return _result(intent, params)
 
 
-def _result(intent: Intent, params: Mapping[str, Any]) -> IntentResult:
+def _result(
+    intent: Intent, params: Mapping[str, Any], error: IntentError | None = None
+) -> IntentResult:
     """Work out the missing parameters (never trusting the model's list) and the status."""
     spec = INTENT_SPECS[intent]
     missing = sorted(spec.required - params.keys())
     if spec.one_of and not params.keys() & spec.one_of:
         missing.append(spec.one_of_name)
     status = IntentStatus.NEEDS_CLARIFICATION if missing else IntentStatus.VALID
-    return IntentResult(intent, status, MappingProxyType(dict(params)), tuple(missing))
+    return IntentResult(intent, status, MappingProxyType(dict(params)), tuple(missing), error)
 
 
 def numeric_params(intent: Intent) -> frozenset[str]:
@@ -358,15 +411,19 @@ def without_params(result: IntentResult, names: frozenset[str]) -> IntentResult:
     return _result(result.intent, kept)
 
 
-def parse_intent_output(raw: Any) -> IntentResult:
-    """Validate the LLM's raw JSON text. Never raises; any problem gives UNKNOWN/INVALID."""
+def parse_intent_output(raw: Any, command: str | None = None) -> IntentResult:
+    """Validate the LLM's raw JSON text. Never raises; any problem gives UNKNOWN/INVALID.
+
+    ``command`` is the user's command: when given, values the user did not say are
+    removed before the conflict check, and a remaining conflict asks the user.
+    """
     if not isinstance(raw, str):
         return _invalid(IntentError.NOT_A_STRING)
     if len(raw) > MAX_OUTPUT_CHARS:
         return _invalid(IntentError.TOO_LARGE)
     try:
         payload = json.loads(raw, object_pairs_hook=_no_duplicates, parse_constant=_no_constants)
-        return _validate(payload)
+        return _validate(payload, command)
     except _RejectedError as exc:
         return _invalid(exc.error)
     except (ValueError, RecursionError):  # JSONDecodeError is a ValueError

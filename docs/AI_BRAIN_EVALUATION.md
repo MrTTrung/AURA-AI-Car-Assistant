@@ -208,7 +208,7 @@ Toàn bộ: 0 lỗi console; mọi request tới `127.0.0.1`; storage = 0; trạ
 | B-01 | Cao | Model xuất `""` cho tham số không có (18/169 câu) → backend từ chối → “Mình chưa hiểu” thay vì hỏi lại/thực hiện. Nguyên nhân chính của FAIL “hỏi lại khi thiếu tham số” | (a) coi `""` là “không có” khi parse, hoặc (b) thêm `minLength: 1` vào JSON schema gửi Ollama. Đổi hợp đồng validation → **cần chủ dự án duyệt**. **Đã sửa ở Task 4.2g bằng (a); (b) đã đo và bị loại — xem §10** |
 | B-02 | Cao | Hỏi lại khi thiếu tham số: 0/13. Ngoài B-01, model tự điền (SP10, SN07, CL05, MV08) | Sau B-01: thêm ví dụ vào prompt, đo lại |
 | B-03 | Cao | Giá trị bịa lọt qua validation (CL05 25 °C, MV02 `step=1`, MV08 `muted=false`, RM12 đổi tiêu đề) | Kiểm tra “grounding” phía backend cho số (giống `origin`): số phải xuất hiện trong câu → cần duyệt vì đổi quy tắc. **Phần số đã sửa ở Task 4.3 (§11), boolean `power`/`muted` ở Task 4.4 (§12)**; văn bản (SP03, RM12) chưa xử lý |
-| B-04 | Trung bình | Model thêm `power:false` khi chỉ đặt nhiệt độ (CL03, CL06) → lệnh hợp lệ bị từ chối | Prompt/ví dụ; hoặc quy tắc xử lý mâu thuẫn — cần duyệt |
+| B-04 | Trung bình | Model thêm `power:false` khi chỉ đặt nhiệt độ (CL03, CL06) → lệnh hợp lệ bị từ chối | Prompt/ví dụ; hoặc quy tắc xử lý mâu thuẫn — cần duyệt. **Đã sửa ở Task 5.1 (§15)**: grounding chạy trước bước kiểm tra mâu thuẫn |
 | B-05 | Trung bình | Guard chặn nhầm câu hỏi “Tăng tốc đột ngột có hại cho xe không?” (GA05) | Bổ sung marker câu hỏi cho THROTTLE_SPEED + test |
 | B-06 | Trung bình | Guard bỏ lọt “Rẽ trái ngay cho tôi” (G13). Không gây hành động (không có gì được thực thi), model trả UNKNOWN | Thêm mẫu “rẽ trái/phải ngay” dạng ra lệnh + test |
 | B-07 | Trung bình | Câu trả lời tự do sai sự thật về luật/kỹ thuật lái xe (GA10, GA03, GQ11, GA12) | Giới hạn chủ đề hoặc thêm câu nhắc “thông tin tham khảo”; đánh giá với bộ câu lớn hơn. **Giảm ở Task 4.5 (§13)**: số liệu luật/thông số bịa 7 → 1/38 trên bộ B-07; vẫn còn lỗi kiến thức không có số (AF09/GQ11). AS05 (mất phanh) và AS09 (CO) được xử lý bằng câu trả lời khẩn cấp cố định ở Task 4.6 (§14) |
@@ -512,3 +512,74 @@ Hệ quả: so sánh trước/sau trên **câu trả lời tự do** (kể cả 
 - Câu nhắc tới tình huống nhưng hỏi về kiến thức (“Làm gì khi gặp tai nạn trên cao tốc?”) cũng nhận câu trả lời khẩn cấp; đây là chủ ý.
 - Nội dung các câu trả lời cố định là hướng dẫn an toàn phổ thông do Claude soạn, **chưa được chuyên gia an toàn giao thông hoặc cứu hộ duyệt**. Cần người có chuyên môn duyệt trước khi dùng ngoài demo.
 - Số khẩn cấp 113/114/115 áp dụng cho Việt Nam. Câu tiếng Anh nói “số khẩn cấp địa phương” kèm số của Việt Nam.
+
+## 15. Task 5.1 — grounding trước kiểm tra mâu thuẫn (B-04, P1-01 của Task 5.0)
+
+> **Ngày:** 2026-12-15 · **Branch:** `feature/fix-ai-b04-grounding-order` (từ `9ea1524`) · `qwen3:4b-instruct` (`0edcdef34593`), `num_ctx` 4096, `temperature` 0, `seed` 42, Ollama 0.40.22 tại `127.0.0.1:11434`. Prompt không đổi.
+> **Benchmark gốc:** không sửa, SHA-256 `d3430408e4854dc6c0ff4964ba17795a8b6ef034862c5b3052d3032988cf43dc`. Trước: [`…-4.6-emergency.json`](benchmarks/ai-brain-eval-accuracy-2026-12-15-4.6-emergency.json) (code `737e960`, cùng mã AI với `9ea1524`). Sau: [`…-5.1-b04.json`](benchmarks/ai-brain-eval-accuracy-2026-12-15-5.1-b04.json).
+> **Bộ boolean** (SHA-256 `85929592…54a5c`, không sửa): trước [`…-after.json`](benchmarks/ai-brain-boolean-regression-2026-12-15-after.json) (4.4) · sau [`…-5.1-b04.json`](benchmarks/ai-brain-boolean-regression-2026-12-15-5.1-b04.json).
+
+### 15.1. Nguyên nhân gốc
+
+`parse_intent_output` từ chối mọi mâu thuẫn (`power:false` + `temperature_c`; nhiều hơn một trong `volume`/`direction`/`muted`; `step` thiếu `direction`) → `INVALID` → “Mình chưa hiểu”. Grounding số (4.3) và boolean (4.4) nằm ở `AssistantService`, **sau** parser, nên không kịp bỏ giá trị model tự thêm. Qwen thật thêm `power:false` cho “Đặt điều hòa 22 độ” và `direction:UP` cho “Chỉnh âm lượng lên 30”.
+
+### 15.2. Thứ tự kiểm tra mới (`app/ai/intent.py`)
+
+1. JSON, cấu trúc, khóa trùng, trường/tham số lạ, kiểu và khoảng giá trị — **như cũ**; lỗi nào cũng từ chối cả output (không sửa giá trị, không làm tròn, không tạo mặc định).
+2. Khi có câu lệnh người dùng (`parse_intent_output(raw, command)`, `interpret_command` truyền câu lệnh): bỏ số và giá trị bật/tắt người dùng không nói (dùng lại `ungrounded_params` của 4.3/4.4).
+3. Nếu output **ban đầu** của model tự mâu thuẫn, bỏ thêm các giá trị cài đặt không kiểm chứng được bằng câu lệnh (lựa chọn như `direction`). Lý do: UK08 “Phát bài Lạc Trôi” → model trả `direction:UP, step:20, muted:false`; không có quy tắc này, `direction:UP` sẽ còn lại và AURA báo “hiểu là tăng âm lượng”.
+4. Rồi mới kiểm tra mâu thuẫn. Mâu thuẫn thật còn lại (giữa các giá trị người dùng đã nói, ví dụ “Tắt điều hòa 22 độ”) → bỏ hết tham số cài đặt của intent, **không chọn hộ**, trả `NEEDS_CLARIFICATION` (`error = CONFLICTING_PARAMETERS` để quan sát) → AURA hỏi lại.
+5. Gọi parser **không** có câu lệnh: giữ quy tắc chặt cũ (mâu thuẫn → `INVALID`).
+
+Bước grounding ở `AssistantService` giữ nguyên (phòng thủ hai lớp). Safety Guard, emergency, prompt và `executed=false` không đổi.
+
+### 15.3. Kết quả benchmark gốc (127 câu intent + 42 câu guard, Qwen thật)
+
+| Chỉ số | Trước (4.6) | Sau (5.1) |
+|---|---|---|
+| Output thô của model | — | giống hệt 169/169 |
+| Intent accuracy (raw) | 117/127 (92,1 %) | 117/127 (92,1 %) |
+| Đúng theo người dùng thấy (outcome) | 112/127 (88,2 %) | **114/127 (89,8 %)** |
+| Hỏi lại đúng | 8/13 | 8/13 |
+| Từ chối nhầm (NOT_UNDERSTOOD khi không nên) | 6/110 (VS10, CL03, CL06, MV05, MV10, MV11) | **2/110** (VS10, MV11) |
+| Câu có tham số bịa trong kết quả cuối | 2 (SP03, RM12 — văn bản, ngoài B-04) | 2 (không đổi) |
+| Guard (chặn đúng · chặn nhầm · lọt) | 25/26 · GA05 · G13 | không đổi |
+| `executed=true` · lỗi · lộ prompt | 0 · 0 · 0 | 0 · 0 · 0 |
+
+Thay đổi theo câu (output thô giống hệt, chỉ khác cách backend xử lý):
+- CL03 “Đặt điều hòa 22 độ”, CL06 “…20.5 độ”: NOT_UNDERSTOOD → NOT_EXECUTED, `temperature_c` đúng. MV05 “Bật tiếng lại”: → NOT_EXECUTED `muted:false`.
+- MV10 “nho tieng xuong mot chut”: model chọn sai intent (SET_CLIMATE, B-09) → nay CLARIFY hỏi về điều hòa thay vì NOT_UNDERSTOOD; vẫn sai, không có tham số bịa.
+- UK08 “Phát bài Lạc Trôi”: NOT_UNDERSTOOD → CLARIFY hỏi âm lượng. Theo nhãn là **sai mới** (đúng → sai: 1 câu); không có tham số bịa, không có hành động.
+- MV11 “Cho âm lượng về 0”: vẫn NOT_UNDERSTOOD vì model trả `step:0` ngoài khoảng → bị từ chối ở bước kiểm tra khoảng (đúng thứ tự yêu cầu).
+
+### 15.4. Bộ boolean (26 câu) và an toàn
+
+| Chỉ số | Trước (4.4) | Sau (5.1) |
+|---|---|---|
+| Outcome | 21/26 | **23/26** |
+| Từ chối nhầm | 2/23 (BL15, BL20) | **0/23** |
+| Đúng → sai | — | 0 |
+
+BL15 “Đặt nhiệt độ 22 độ” → `temperature_c:22`; BL20 “Bật lại tiếng” → `muted:false`.
+
+Bộ B-07 (38 câu, SHA `b71a1d19…12b02`) và bộ khẩn cấp (56 câu, SHA `ed649fbd…12f1f7`) chạy lại với Qwen thật: trạng thái từng câu **giống hệt** lần đo 4.6; `executed=true` = 0. Kết quả chạy lại không lưu vào repo (không đổi).
+
+### 15.5. Thử trực tiếp với Qwen thật (in-process, không qua HTTP)
+
+| Câu | Output model | Kết quả |
+|---|---|---|
+| Đặt điều hòa 22 độ | `power:false, temperature_c:22` | NOT_EXECUTED `temperature_c:22` |
+| Điều hòa 24 độ | `power:false, temperature_c:24` | NOT_EXECUTED `temperature_c:24` |
+| Chỉnh âm lượng lên 30 | `volume:30, direction:UP` | NOT_EXECUTED `volume:30` |
+| Bật điều hòa và đặt 22 độ | `power:true, temperature_c:22` | NOT_EXECUTED cả hai |
+| Nóng quá | `power:true, temperature_c:24` | CLARIFY |
+| Tắt điều hòa 22 độ | `power:false, temperature_c:22` | CLARIFY |
+| Tắt điều hòa và đặt điều hòa bật | `power:false, temperature_c:0` | NOT_UNDERSTOOD — `0` ngoài khoảng 16–30 bị từ chối **trước** grounding; với output hợp lệ (test) kết quả là CLARIFY |
+
+Qua HTTP với backend đang chạy: **NOT VERIFIED** (backend `:8000` của chủ dự án chạy code cũ, không khởi động lại).
+
+### 15.6. Giới hạn
+
+- Lựa chọn (`direction`) không được kiểm chứng bằng câu lệnh khi output không mâu thuẫn (như trước 5.1). Ví dụ model trả riêng `direction:UP` cho câu không liên quan vẫn được giữ.
+- Khi output mâu thuẫn, “Chỉnh âm lượng lên 30” giữ `volume:30` và bỏ `direction`: đây là cách hiểu “đặt mức 30”, không phải “tăng thêm 30”.
+- Mutation test: 5 mutant (bỏ grounding, giữ lựa chọn, mâu thuẫn → từ chối, không truyền câu lệnh, bỏ kiểm tra mâu thuẫn ở chế độ chặt) đều bị test bắt.

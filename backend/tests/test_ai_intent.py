@@ -566,3 +566,68 @@ def test_result_has_no_execution_capability() -> None:
     result = parse_intent_output(out("SET_CLIMATE", {"temperature_c": 22}))
     public = {name for name in dir(result) if not name.startswith("_")}
     assert public == {"intent", "status", "params", "missing", "error", "usable"}
+
+
+# ============================ B-04: grounding runs before the conflict check (Task 5.1)
+def test_b04_without_command_conflicts_are_still_rejected() -> None:
+    assert_invalid(out("SET_CLIMATE", {"power": False, "temperature_c": 22}),
+                   E.CONFLICTING_PARAMETERS)  # fmt: skip
+    assert_invalid(out("SET_MEDIA_VOLUME", {"volume": 30, "muted": False}),
+                   E.CONFLICTING_PARAMETERS)  # fmt: skip
+
+
+@pytest.mark.parametrize(
+    ("command", "params", "kept"),
+    [
+        ("Đặt điều hòa 22 độ", {"power": False, "temperature_c": 22}, {"temperature_c": 22}),
+        ("Chỉnh âm lượng lên 30", {"volume": 30, "muted": False}, {"volume": 30}),
+        ("Bật điều hòa và đặt 22 độ", {"power": True, "temperature_c": 22},
+         {"power": True, "temperature_c": 22}),
+    ],
+)  # fmt: skip
+def test_b04_unsaid_value_removed_before_conflict_check(
+    command: str, params: dict[str, Any], kept: dict[str, Any]
+) -> None:
+    intent = "SET_MEDIA_VOLUME" if "volume" in params else "SET_CLIMATE"
+    result = parse_intent_output(out(intent, params), command)
+    assert result.status is IntentStatus.VALID
+    assert dict(result.params) == kept
+    assert result.error is None
+
+
+@pytest.mark.parametrize(
+    ("intent", "command", "params", "missing"),
+    [
+        (I.SET_CLIMATE, "Tắt điều hòa 22 độ", {"power": False, "temperature_c": 22},
+         "climate_setting"),
+        (I.SET_MEDIA_VOLUME, "Tắt tiếng và chỉnh âm lượng 30", {"muted": True, "volume": 30},
+         "volume_setting"),
+        (I.SET_MEDIA_VOLUME, "Âm lượng 5", {"step": 5}, "volume_setting"),
+    ],
+)  # fmt: skip
+def test_b04_real_conflict_asks_and_chooses_nothing(
+    intent: Intent, command: str, params: dict[str, Any], missing: str
+) -> None:
+    result = parse_intent_output(out(intent.value, params), command)
+    assert result.intent is intent
+    assert result.status is IntentStatus.NEEDS_CLARIFICATION
+    assert dict(result.params) == {}
+    assert result.missing == (missing,)
+    assert result.error is E.CONFLICTING_PARAMETERS
+
+
+@pytest.mark.parametrize(
+    ("raw", "error"),
+    [
+        (out("SET_CLIMATE", {"power": False, "temperature_c": 40}), E.OUT_OF_RANGE),
+        (out("SET_CLIMATE", {"power": "false", "temperature_c": 22}), E.INVALID_PARAMETER_TYPE),
+        (out("SET_CLIMATE", {"power": False, "fan": 3}), E.UNKNOWN_PARAMETER),
+        ('{"intent": "SET_CLIMATE", "params": {"power": false, "power": true}}', E.DUPLICATE_KEY),
+        ("{not json", E.INVALID_JSON),
+    ],
+)
+def test_b04_command_does_not_relax_earlier_checks(raw: str, error: IntentError) -> None:
+    result = parse_intent_output(raw, "Đặt điều hòa 22 độ")
+    assert result.intent is Intent.UNKNOWN
+    assert result.status is IntentStatus.INVALID
+    assert result.error is error
